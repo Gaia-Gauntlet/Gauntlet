@@ -1,6 +1,3 @@
-events.spawnprotection.title=Fight!
-events.spawnprotection.description=Grace Period Has Ended!
-
 lobby.join=<color is="#55FF55">+</color> <b>{player}</b> joined the match {status}
 lobby.leave=<color is="#FF5555">-</color> <b>{player}</b> left the match {status}
 lobby.status.waiting=<color is="#AAAAAA">({count}/{needed} needed to start)</color>
