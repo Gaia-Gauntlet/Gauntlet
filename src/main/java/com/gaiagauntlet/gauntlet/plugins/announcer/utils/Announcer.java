@@ -2,8 +2,7 @@ package com.gaiagauntlet.gauntlet.plugins.announcer.utils;
 
 import com.gaiagauntlet.gauntlet.core.GauntletUtils;
 import com.gaiagauntlet.gauntlet.core.admin.GaiaLog;
-import com.gaiagauntlet.gauntlet.core.session.components.GameSession;
-import com.gaiagauntlet.gauntlet.utils.WorldUtils;
+import com.gaiagauntlet.gauntlet.utils.PlayerUtils;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.protocol.packets.interface_.EventTitleStyle;
 import com.hypixel.hytale.server.core.Message;
@@ -12,7 +11,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.util.EventTitleUtil;
-import net.lordimass.assets.CameraSequenceAsset;
+
+import net.lordimass.assets.sequences.CameraSequenceAsset;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -65,7 +65,8 @@ public final class Announcer {
             GaiaLog.atWarning().log("Couldn't find camera sequence " + sequence + "!");
             return;
         }
-        seqAsset.play(player);
+        var world = PlayerUtils.worldOf(player);
+        seqAsset.play(world, player);
     }
 
     /** Plays a camera sequence for everyone in the world. */

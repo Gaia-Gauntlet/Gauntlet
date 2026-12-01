@@ -46,7 +46,7 @@ dependencies {
     shadowBundle "curse.maven:creditor-1560961:8768657"
 
     // required deps - here for convenience
-    vineImplementation "curse.maven:camera-sequence-assets-1647265:9008896"
+    vineImplementation "curse.maven:camera-sequence-assets-1647265:9685435"
     vineImplementation "curse.maven:loot-fountains-1719449:9127201"
 }
 
