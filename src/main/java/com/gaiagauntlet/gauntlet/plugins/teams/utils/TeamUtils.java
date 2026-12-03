@@ -12,6 +12,9 @@ import com.gaiagauntlet.gauntlet.plugins.teams.components.TeamComponent;
 import com.gaiagauntlet.gauntlet.plugins.teams.components.TeamListComponent;
 import com.gaiagauntlet.gauntlet.plugins.teams.components.assets.TeamListAsset;
 import com.gaiagauntlet.gauntlet.plugins.teams.components.entity.EliminatedComponent;
+import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.server.core.entity.nameplate.NameColor;
+import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.gaiagauntlet.gauntlet.plugins.teams.components.entity.TeamPlayerComponent;
@@ -23,6 +26,7 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import lombok.NonNull;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -39,6 +43,11 @@ public class TeamUtils {
                 return true;
         }
         return false;
+    }
+
+    /** Creates a new team component if it is missing */
+    public static TeamListComponent withTeamList(GameEcs game) {
+        return game.ensure(TeamListComponent.getGameComponentType(), TeamListComponent::new);
     }
 
     /** Creates a new team component if it is missing */
@@ -286,7 +295,7 @@ public class TeamUtils {
     public static final String DEAD_ICON = "GG/Dead.png";
     public static final String DISCONNECTED_ICON = "GG/Disconnected.png";
 
-    @Nullable
+    @NonNull
     public static Optional<TeamListComponent> teamsOf(@Nullable GameSession session) {
         return session == null ? Optional.empty() : session.get(TeamListComponent.getSessionComponentType());
     }
@@ -314,8 +323,10 @@ public class TeamUtils {
         new HudEvent(game.getSessionId(), PartyHud.ID, snapshot, world).dispatch();
         new HudEvent(game.getSessionId(), TeamsHud.ID, snapshot, world).dispatch();
     }
-    @Nullable
+
+    @NonNull
     public static Optional<TeamComponent> teamOf(@Nullable TeamListComponent teamList, @Nonnull String teamId) {
+        if (teamList == null) return Optional.empty();
         var team = teamList.get(teamId);
         return Optional.ofNullable(team);
     }
@@ -379,5 +390,39 @@ public class TeamUtils {
             return PartyHud.TOP;
         }
         return PartyHud.TOP + (own.isParticipant() ? PartyHud.HEIGHT : PartyHud.SPECTATING_HEIGHT) + 10;
+    }
+
+    public static void applyTeamNameplates(@NonNull GameEcs game) {
+        var teamList = withTeamList(game);
+        for (TeamComponent team : teamList.getTeams().values()) {
+            var color = team.getColor();
+            var pre = team.getNamePrefix();
+            if (color == null && pre == null) continue;
+
+            for (PlayerRef player : getOnlinePlayers(team)) {
+                var ref = player.getReference();
+                if (ref == null || !ref.isValid()) return;
+                var store = ref.getStore();
+                var nameplate = store.getComponentConcurrent(ref, Nameplate.getComponentType());
+                if (nameplate == null) return;
+                if (color != null) nameplate.setColor(color);
+                if (pre != null) nameplate.setText(pre + " " + player.getUsername());
+            }
+        }
+    }
+
+    public static void resetTeamNameplates(@NonNull GameEcs game) {
+        var teamList = withTeamList(game);
+        for (TeamComponent team : teamList.getTeams().values()) {
+            for (PlayerRef player : getOnlinePlayers(team)) {
+                var ref = player.getReference();
+                if (ref == null || !ref.isValid()) return;
+                var store = ref.getStore();
+                var nameplate = store.getComponentConcurrent(ref, Nameplate.getComponentType());
+                if (nameplate == null) return;
+                nameplate.setColor((Color) null);
+                nameplate.setText(player.getUsername());
+            }
+        }
     }
 }

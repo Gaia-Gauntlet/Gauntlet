@@ -9,8 +9,12 @@ import com.hypixel.hytale.codec.codecs.EnumCodec;
 import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.codec.codecs.set.SetCodec;
 import com.hypixel.hytale.codec.schema.metadata.ui.UIDisplayMode;
+import com.hypixel.hytale.codec.validation.Validators;
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.protocol.Color;
 import com.hypixel.hytale.server.core.asset.common.CommonAssetValidator;
+import com.hypixel.hytale.server.core.codec.ProtocolCodecs;
+import com.hypixel.hytale.server.core.entity.nameplate.NameColor;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -54,6 +58,21 @@ public class TeamComponent {
             team -> team.icon)
         .addValidator(new CommonAssetValidator("png", "UI/Custom/"))
         .documentation("UI asset team icon, for example GG/TeamIcons/Tricky_Trorks.png. Optional.")
+        .add()
+        .append(new KeyedCodec<>("NameColor", new EnumCodec<>(NameColor.class)),
+            (c, v) -> {c.color = v.toColor(); c.nameColor = v;} ,
+            c -> c.nameColor)
+        .documentation("Preset name colour options. Always overridden by `Color` if set.")
+        .add()
+        .append(new KeyedCodec<>("Color", ProtocolCodecs.COLOR),
+            (c, v) -> c.color = v ,
+            c -> c.color)
+        .documentation("Preset name colour options. Always overridden by `Color` if set.")
+        .add()
+        .append(new KeyedCodec<>("NamePrefix", Codec.STRING),
+            (c, v) -> c.namePrefix = v,
+            c -> c.namePrefix)
+        .documentation("A prefix string to place at the start of the players nameplate.")
         .add()
         .append(new KeyedCodec<>("Players", new ArrayCodec<>(Codec.STRING, String[]::new)),
             (team, v) -> team.rawPlayerNames = v,
@@ -119,8 +138,15 @@ public class TeamComponent {
     @Getter final String id;
     @Getter @Nonnull String name = "";
     @Getter @Nonnull TeamType teamType = TeamType.Participant;
+    @Getter String namePrefix = "";
+    // Always overridden by color
+    NameColor nameColor;
+    @Getter Color color;
+
     @Getter @Nonnull final Set<UUID> players = ConcurrentHashMap.newKeySet();
     @Getter @Setter double score;
+
+
     /**
      * List of player names - this is ONLY intended to be added via the asset
      * editor. Values normalized into the player's UUIDs after decoding. Ideally,
@@ -157,6 +183,9 @@ public class TeamComponent {
         players.addAll(other.players);
         icon = other.icon;
         score = other.score;
+        color = other.color == null ? null : other.color.clone();
+        nameColor = other.nameColor;
+        namePrefix = other.namePrefix;
     }
 
     private TeamComponent() {
