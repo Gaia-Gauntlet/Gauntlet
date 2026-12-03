@@ -17,6 +17,7 @@ import com.gaiagauntlet.gauntlet.utils.PlayerUtils;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.math.vector.Transform;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -49,7 +50,7 @@ public class TransferUtils {
             long delay = (index / cfg.getBatchSize()) * cfg.getBatchDelay();
             // run the delay on the destination thread so, if it slows down or dies, we
             // don't dos it
-            destination.scheduleAfter(() -> {
+            HytaleServer.get().getTaskRegistry().schedule(() -> {
                 transformFuture.whenComplete((transform, err) -> {
 
                     if (err != null) {
@@ -117,7 +118,7 @@ public class TransferUtils {
                                         destination.getName(), error));
                     });
                 });
-            }, delay, TimeUnit.SECONDS);
+            }, delay, TimeUnit.SECONDS, destination);
             index++;
         }
     }

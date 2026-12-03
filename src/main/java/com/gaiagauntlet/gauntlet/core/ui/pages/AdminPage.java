@@ -443,7 +443,7 @@ public final class AdminPage extends InteractiveCustomUIPage<AdminPageEvent> {
     // Refresh timer
 
     private void startRefresh() {
-        var task = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(this::refreshTick, REFRESH_MILLIS, REFRESH_MILLIS, TimeUnit.MILLISECONDS);
+        var task = HytaleServer.get().getTaskRegistry().scheduleAtFixedRate(this::refreshTick, REFRESH_MILLIS, REFRESH_MILLIS, TimeUnit.MILLISECONDS);
         if (!refresh.compareAndSet(null, task)) {
             task.cancel(false);
         }

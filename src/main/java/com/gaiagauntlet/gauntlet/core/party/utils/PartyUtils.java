@@ -8,6 +8,7 @@ import com.gaiagauntlet.gauntlet.core.party.components.PartyInvitesComponent;
 import com.gaiagauntlet.gauntlet.core.party.components.PartyInvitesComponent.Invite;
 import com.gaiagauntlet.gauntlet.core.session.components.GameSession;
 import com.gaiagauntlet.gauntlet.utils.PlayerUtils;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
@@ -113,9 +114,9 @@ public class PartyUtils {
         assert uuid != null;
         World world = Universe.get().getWorld(uuid);
         assert world != null;
-        var expiry = world.scheduleAfter(
+        var expiry = HytaleServer.get().getTaskRegistry().schedule(
                 () -> expireInvite(party.getId(), sender, recipient),
-                EXPIRY_SECONDS, TimeUnit.SECONDS);
+                EXPIRY_SECONDS, TimeUnit.SECONDS, world);
         invites.putInvite(party.getId(), sender.getUuid(), expiry);
         recipient.sendMessage(msg("server.gg.commands.party.invite.received")
                 .param("sender", sender.getUsername())
