@@ -45,8 +45,8 @@ Group {
 
     $G.@Column {
         $G.@Card {
-            $G.@Header { @Text = "Config"; }
-            $G.@Caption { @Text = "Session config"; }
+            $G.@Header { @Text = "Auto Config"; }
+            $G.@Caption { @Text = "Session auto config"; }
             $G.@PickerRow {
                 $G.@Picker #AutoConfigPicker {}
             }

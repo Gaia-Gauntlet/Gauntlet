@@ -17,6 +17,7 @@ import com.gaiagauntlet.gauntlet.core.config.GauntletConfig;
 import com.gaiagauntlet.gauntlet.core.party.utils.PartyUtils;
 import com.gaiagauntlet.gauntlet.core.resources.UniverseGauntletResource;
 import com.gaiagauntlet.gauntlet.core.session.components.GameSession;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -143,6 +144,12 @@ public class GauntletUtils {
             task.run();
         } else {
             world.execute(task);
+        }
+    }
+
+    public static void tell(@Nonnull GameSession session, @Nonnull Message message) {
+        for (var player : playersFor(session)) {
+            player.sendMessage(message);
         }
     }
 }
