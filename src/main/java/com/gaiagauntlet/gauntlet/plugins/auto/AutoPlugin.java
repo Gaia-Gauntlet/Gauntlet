@@ -9,7 +9,7 @@ import com.gaiagauntlet.gauntlet.core.events.events.SessionEvent;
 import com.gaiagauntlet.gauntlet.core.events.events.SessionStateEvent;
 import com.gaiagauntlet.gauntlet.core.games.interfaces.SimpleGamePlugin;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.AutoComponent;
-import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSession;
+import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSessionConfig;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.SessionPreset;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.rotation.PresetRotation;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.rotation.SequentialRotation;
@@ -29,13 +29,9 @@ import com.gaiagauntlet.gauntlet.core.hud.interfaces.HudElement;
 import com.gaiagauntlet.gauntlet.core.session.registry.SessionRegistry;
 import com.gaiagauntlet.gauntlet.core.ui.interfaces.AdminTab;
 import com.gaiagauntlet.gauntlet.core.ui.interfaces.PageFactory;
-import com.gaiagauntlet.gauntlet.plugins.auto.components.VoteComponent;
 import com.gaiagauntlet.gauntlet.plugins.auto.ui.AutoTab;
-import com.gaiagauntlet.gauntlet.plugins.auto.ui.MatchTab;
 import com.gaiagauntlet.gauntlet.plugins.auto.ui.VotePage;
-import com.gaiagauntlet.gauntlet.plugins.auto.utils.VoteUtils;
 import com.gaiagauntlet.gauntlet.plugins.gamestore.GameStorePlugin;
-import com.gaiagauntlet.gauntlet.plugins.gamestore.registry.GameComponentRegistry;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -72,10 +68,10 @@ public class AutoPlugin implements SimpleGamePlugin, UiGamePlugin {
                 .setCodec(SessionPreset.CODEC)
                 .setKeyFunction(SessionPreset::getId)
                 .build());
-        host.getAssetRegistry().register(HytaleAssetStore.builder(AutoSession.class, new DefaultAssetMap<>())
+        host.getAssetRegistry().register(HytaleAssetStore.builder(AutoSessionConfig.class, new DefaultAssetMap<>())
                 .setPath("Gauntlet/Plugins/" + ID + "/Session")
-                .setCodec(AutoSession.CODEC)
-                .setKeyFunction(AutoSession::getId)
+                .setCodec(AutoSessionConfig.CODEC)
+                .setKeyFunction(AutoSessionConfig::getId)
                 .build());
 
         AutoComponent.setComponentType(SessionRegistry.register(AutoComponent.ID, AutoComponent.class,
@@ -125,6 +121,6 @@ public class AutoPlugin implements SimpleGamePlugin, UiGamePlugin {
 
     @Override
     public Map<String, PageFactory> getPages() {
-        return Map.of(VoteUtils.PAGE_ID, VotePage::new);
+        return Map.of(VotePage.PAGE_ID, VotePage::new);
     }
 }

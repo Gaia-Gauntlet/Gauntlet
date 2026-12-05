@@ -18,7 +18,7 @@ import com.gaiagauntlet.gauntlet.core.ui.pages.AdminPage;
 import com.gaiagauntlet.gauntlet.core.ui.pages.Widgets;
 import com.gaiagauntlet.gauntlet.plugins.auto.AutoPlugin;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.AutoComponent;
-import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSession;
+import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSessionConfig;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.SessionPreset;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.rotation.PresetRotation;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.rotation.SequentialRotation;
@@ -61,13 +61,13 @@ public final class AutoTab implements AdminTab {
 
     @Override
     public void buildOnce(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder evt, @Nullable GameSession session) {
-        Widgets.fillPicker(cmd, "#AutoConfigPicker", Widgets.options(sorted(AutoSession.getAssetMap().keySet())));
+        Widgets.fillPicker(cmd, "#AutoConfigPicker", Widgets.options(sorted(AutoSessionConfig.getAssetMap().keySet())));
         Widgets.fillPicker(cmd, "#AutoPresetPicker", Widgets.options(sorted(SessionPreset.getAssetMap().keySet())));
     }
 
     @Override
     public void render(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder evt, @Nullable GameSession session) {
-        var installed = session != null && AutoUtils.runs(session);
+        var installed = session != null && AutoUtils.isAuto(session);
         var auto = installed ? session.get(AutoComponent.getComponentType()).orElse(null) : null;
         Widgets.field(cmd, "AutoInstalledField", session == null ? "N/A"
                 : installed ? "yes" : "no, install Auto from the Session tab");
@@ -94,11 +94,11 @@ public final class AutoTab implements AdminTab {
         @Nonnull AdminPage page
     ) {
         if (session == null) return Widgets.fail("Pick a session first");
-        if (!AutoUtils.runs(session)) return Widgets.fail("Auto is not installed, so install it from the Session tab");
+        if (!AutoUtils.isAuto(session)) return Widgets.fail("Auto is not installed, so install it from the Session tab");
         return switch (action) {
             case "auto.apply" -> {
                 var configId = event.pick();
-                if (!AutoSession.getAssetMap().containsKey(configId)) yield Widgets.fail("Pick a loaded config first");
+                if (!AutoSessionConfig.getAssetMap().containsKey(configId)) yield Widgets.fail("Pick a loaded config first");
                 mutate(session, auto -> auto.setConfigId(configId));
                 yield Widgets.ok(session.getId() + " will follow " + configId);
             }
@@ -131,7 +131,7 @@ public final class AutoTab implements AdminTab {
                 if (!session.available()) yield Widgets.fail("A vote can only open between games");
                 var auto = session.get(AutoComponent.getComponentType()).orElse(null);
                 if (!(rotation(session, auto) instanceof VoteRotation)) yield Widgets.fail(configId(session, auto) + " does not use a vote rotation");
-                if (VoteUtils.isOpen(session)) yield Widgets.fail("A vote is already open");
+                if (VoteUtils.isVotingOpen(session)) yield Widgets.fail("A vote is already open");
                 if (auto != null && auto.getNextPreset() != null) yield Widgets.fail("An admin already picked the next game, so clear the pick first");
                 GauntletUtils.withHubWorld().execute(() -> {
                     if (!AutoUtils.openVote(session, page.getPlayer())) page.pushStatus(Widgets.fail("The vote did not open, so check the rotation's pool"));
@@ -139,9 +139,9 @@ public final class AutoTab implements AdminTab {
                 yield Widgets.ok("Vote opened for " + session.getId());
             }
             case "auto.closevote" -> {
-                if (!VoteUtils.isOpen(session)) yield Widgets.fail("No vote is open");
+                if (!VoteUtils.isVotingOpen(session)) yield Widgets.fail("No vote is open");
                 GauntletUtils.withHubWorld().execute(() -> {
-                    if (!VoteUtils.close(session)) page.pushStatus(Widgets.fail("The vote had already closed"));
+                    if (!VoteUtils.closeVote(session)) page.pushStatus(Widgets.fail("The vote had already closed"));
                 });
                 yield Widgets.ok("Vote closed for " + session.getId());
             }
@@ -158,10 +158,10 @@ public final class AutoTab implements AdminTab {
 
     private static void mutate(@Nonnull GameSession session, @Nonnull Consumer<AutoComponent> change) {
         GauntletUtils.withHubWorld().execute(() -> {
-            var auto = AutoUtils.auto(session);
+            var auto = AutoUtils.withComponent(session);
             if (auto == null) return;
             change.accept(auto);
-            AutoUtils.schedule(session.getId());
+            AutoUtils.advance(session.getId());
         });
     }
 
@@ -169,18 +169,18 @@ public final class AutoTab implements AdminTab {
     private static String config(@Nonnull GameSession session, @Nullable AutoComponent auto) {
         var configId = configId(session, auto);
         var bound = auto != null && auto.getConfigId() != null ? "" : " (named after the session)";
-        var loaded = AutoSession.getAssetMap().containsKey(configId) ? "" : ", not loaded";
+        var loaded = AutoSessionConfig.getAssetMap().containsKey(configId) ? "" : ", not loaded";
         return configId + bound + loaded;
     }
 
     @Nonnull
     private static String configId(@Nonnull GameSession session, @Nullable AutoComponent auto) {
-        return auto == null ? session.getId() : AutoUtils.configId(session, auto);
+        return auto == null ? session.getId() : AutoUtils.getConfigId(session, auto);
     }
 
     @Nullable
     private static PresetRotation rotation(@Nonnull GameSession session, @Nullable AutoComponent auto) {
-        var config = AutoSession.getAssetMap().get(configId(session, auto));
+        var config = AutoSessionConfig.getAssetMap().get(configId(session, auto));
         return config == null ? null : config.getRotation();
     }
 
@@ -214,7 +214,7 @@ public final class AutoTab implements AdminTab {
 
     @Nonnull
     private static String vote(@Nonnull GameSession session) {
-        var vote = VoteUtils.get(session);
+        var vote = VoteUtils.withComponent(session);
         if (vote == null) return "none";
         var tally = vote.tally();
         var counts = vote.getOptions().stream().map(option -> option + " " + tally.get(option)).toList();

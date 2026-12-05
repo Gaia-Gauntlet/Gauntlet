@@ -30,11 +30,11 @@ public class AutoSessionEvents {
                     else if (evt.getTo() == SessionState.RUNNING)
                         auto.setFailures(0);
                 });
-        AutoUtils.schedule(evt.getSessionId());
+        AutoUtils.advance(evt.getSessionId());
     }
 
     public static void onPlayerGame(PlayerGameEvent evt) {
-        AutoUtils.schedule(evt.getSessionId());
+        AutoUtils.advance(evt.getSessionId());
     }
 
     public static void onPlayerParty(PlayerPartyEvent evt) {
@@ -50,6 +50,6 @@ public class AutoSessionEvents {
     }
 
     public static void onTimerComplete(TimerCompleteEvent evt) {
-        GauntletUtils.withHubWorld().execute(() -> AutoUtils.fire(evt.getSessionId(), evt.getTimerId()));
+        GauntletUtils.withHubWorld().execute(() -> AutoUtils.onTimerComplete(evt.getSessionId(), evt.getTimerId()));
     }
 }

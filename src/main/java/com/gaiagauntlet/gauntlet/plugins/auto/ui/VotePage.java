@@ -26,6 +26,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
  */
 public final class VotePage extends GauntletPage {
 
+    public static final String PAGE_ID = "Vote";
     private static final String PAGE = "Gauntlet/Plugins/" + AutoPlugin.ID + "/VotePage.ui";
     private static final String OPTION = "Gauntlet/Plugins/" + AutoPlugin.ID + "/VoteOption.ui";
 
@@ -53,7 +54,7 @@ public final class VotePage extends GauntletPage {
     @Override
     protected void render(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder evt) {
         var session = session();
-        var vote = VoteUtils.get(session);
+        var vote = VoteUtils.withComponent(session);
         var closed = vote == null || vote.isClosed();
         if (vote != built || !Boolean.valueOf(closed).equals(builtClosed)) {
             built = vote;
@@ -62,7 +63,7 @@ public final class VotePage extends GauntletPage {
             cmd.set("#Result.TextSpans", vote == null ? Message.raw("No vote right now")
                     : !closed ? Message.raw("")
                     : vote.getWinner() == null ? Message.raw("Vote closed")
-                    : Message.raw("Up next: ").insert(VoteUtils.title(vote.getWinner())));
+                    : Message.raw("Up next: ").insert(VoteUtils.getPresetTitle(vote.getWinner())));
         }
         timer(cmd, closed ? -1 : AutoUtils.secondsToStart(session));
         if (vote == null) {
@@ -94,7 +95,7 @@ public final class VotePage extends GauntletPage {
         for (int i = 0; i < options.size(); i++) {
             var row = "#Options[" + i + "]";
             cmd.append("#Options", OPTION);
-            cmd.set(row + " #Name.TextSpans", VoteUtils.title(options.get(i)));
+            cmd.set(row + " #Name.TextSpans", VoteUtils.getPresetTitle(options.get(i)));
             var preset = SessionPreset.getAssetMap().get(options.get(i));
             if (preset != null && preset.getDescription() != null) {
                 cmd.set(row + " #Description.TextSpans", Message.translation(preset.getDescription()));
@@ -107,10 +108,10 @@ public final class VotePage extends GauntletPage {
     @Override
     protected Message handle(@Nonnull AdminPageEvent event) {
         if (!event.action().equals("vote.cast")) return null;
-        var vote = VoteUtils.get(session());
+        var vote = VoteUtils.withComponent(session());
         if (vote == null || vote.isClosed()) return Widgets.fail("The vote has closed");
         if (!vote.cast(playerRef.getUuid(), event.arg())) return Widgets.fail("That game is not on the vote");
-        return Widgets.ok("You voted for ").insert(VoteUtils.title(event.arg()));
+        return Widgets.ok("You voted for ").insert(VoteUtils.getPresetTitle(event.arg()));
     }
 
     private void timer(@Nonnull UICommandBuilder cmd, int seconds) {

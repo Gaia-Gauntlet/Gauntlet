@@ -26,7 +26,7 @@ import com.gaiagauntlet.gauntlet.core.session.constants.SessionState;
 import com.gaiagauntlet.gauntlet.plugins.auto.AutoPlugin;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.AutoComponent;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.VoteComponent;
-import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSession;
+import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.AutoSessionConfig;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.assets.SessionPreset;
 import com.gaiagauntlet.gauntlet.plugins.auto.components.rotation.VoteRotation;
 import com.gaiagauntlet.gauntlet.plugins.gamestore.components.ContextComponent;
@@ -52,10 +52,9 @@ public final class AutoUtils {
 
     public static final String DEFAULT_SESSION = "Default";
 
-    private AutoUtils() {
-    }
+    private AutoUtils() {}
 
-    public static void schedule(@Nonnull String sessionId) {
+    public static void advance(@Nonnull String sessionId) {
         var hub = GauntletUtils.withHubWorld();
         hub.execute(() -> GauntletUtils.sessionFor(sessionId)
                 .ifPresentOrElse(AutoUtils::advance, () -> stop(hub, sessionId)));
@@ -83,17 +82,17 @@ public final class AutoUtils {
         GauntletEventRegistry.dispatch(new NewSessionEvent(new GameSession(DEFAULT_SESSION))
                 .onComplete(created -> then(DEFAULT_SESSION, created, () -> GauntletEventRegistry.dispatch(
                         new SessionPluginEvent(SessionPluginOp.INSTALL, DEFAULT_SESSION, AutoPlugin.ID)
-                                .onComplete(_ -> schedule(DEFAULT_SESSION))))));
+                                .onComplete(_ -> advance(DEFAULT_SESSION))))));
     }
 
-    public static boolean runs(@Nonnull GameSession session) {
+    public static boolean isAuto(@Nonnull GameSession session) {
         return session.getPlugins().contains(AutoPlugin.ID);
     }
 
     /** The session's Auto settings, created on first use while the session still accepts components */
     @Nullable
-    public static AutoComponent auto(@Nonnull GameSession session) {
-        if (!runs(session))
+    public static AutoComponent withComponent(@Nonnull GameSession session) {
+        if (!isAuto(session))
             return null;
         return session.get(AutoComponent.getComponentType()).orElseGet(() -> {
             var auto = new AutoComponent();
@@ -104,38 +103,38 @@ public final class AutoUtils {
     }
 
     @Nonnull
-    public static String configId(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
+    public static String getConfigId(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
         var configId = auto.getConfigId();
         return configId == null ? session.getId() : configId;
     }
 
     @Nullable
-    public static AutoSession config(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
-        return AutoSession.getAssetMap().get(configId(session, auto));
+    public static AutoSessionConfig getConfig(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
+        return AutoSessionConfig.getAssetMap().get(getConfigId(session, auto));
     }
 
     private static void advance(@Nonnull GameSession session) {
         var hub = GauntletUtils.withHubWorld();
-        var auto = auto(session);
+        var auto = withComponent(session);
         if (auto == null || auto.isPaused()) {
             stop(hub, session.getId());
             return;
         }
-        var config = config(session, auto);
+        var config = getConfig(session, auto);
         if (config == null) {
             GaiaLog.atWarning().withSession(session)
-                    .log("Auto has no AutoSession named " + configId(session, auto) + ", so it is not running");
+                    .log("Auto has no AutoSessionConfig named " + getConfigId(session, auto) + ", so it is not running");
             stop(hub, session.getId());
             return;
         }
 
         // runs validators and retry hook to verify the state is working properly
-        var present = GauntletUtils.playersFor(session).size();
+        var playerCount = GauntletUtils.playersFor(session).size();
         switch (session.getSessionState()) {
             case SETTING_UP -> arm(hub, session, SETUP_DEADLINE, config.getSetupTimeoutSeconds(), null);
             case ENDING, CLEANING -> arm(hub, session, CLEAN_DEADLINE, config.getCleanTimeoutSeconds(), null);
             case RUNNING -> {
-                if (present == 0)
+                if (playerCount == 0)
                     arm(hub, session, IDLE, config.getIdleGraceSeconds(), null);
                 else
                     stop(hub, session.getId());
@@ -147,20 +146,20 @@ public final class AutoUtils {
             }
             case IDLE, FINISHED -> {
                 var rotation = session.getNext() == null ? config.getRotation() : null;
-                if (present < config.getSpinUpPlayers() || (session.getNext() == null && rotation == null)) {
+                if (playerCount < config.getSpinUpPlayers() || (session.getNext() == null && rotation == null)) {
                     stop(hub, session.getId());
                     return;
                 }
                 var intermission = session.getSessionState() == SessionState.FINISHED
                         || (rotation != null && rotation.holdsIntermission());
-                var pause = intermission ? config.getIntermissionSeconds() : config.getGatherSeconds();
+                var pauseSeconds = intermission ? config.getIntermissionSeconds() : config.getGatherSeconds();
                 if (auto.getFailures() > 0) {
                     var delay = retryDelay(session, auto, config);
                     if (delay < 0)
                         return;
-                    pause = Math.max(pause, delay);
+                    pauseSeconds = Math.max(pauseSeconds, delay);
                 }
-                if (arm(hub, session, intermission ? INTERMISSION : GATHER, pause, TimerUtils.IMG_COUNTDOWN)
+                if (arm(hub, session, intermission ? INTERMISSION : GATHER, pauseSeconds, TimerUtils.IMG_COUNTDOWN)
                         && rotation != null && auto.getNextPreset() == null)
                     rotation.open(session, auto);
             }
@@ -168,27 +167,25 @@ public final class AutoUtils {
     }
 
     /** Acts on a finished timer if the session is still in the state the timer was waiting on */
-    public static void fire(@Nonnull String sessionId, @Nonnull String timerId) {
+    public static void onTimerComplete(@Nonnull String sessionId, @Nonnull String timerId) {
         var session = GauntletUtils.sessionFor(sessionId).orElse(null);
-        if (session == null)
-            return;
-        var auto = auto(session);
-        var config = auto == null ? null : config(session, auto);
+        if (session == null) return;
+        var auto = withComponent(session);
+        var config = auto == null ? null : getConfig(session, auto);
         if (auto != null && !auto.isPaused() && config != null) {
             var state = session.getSessionState();
-            var present = GauntletUtils.playersFor(session).size();
+            var playerCount = GauntletUtils.playersFor(session).size();
             var waitEnded = (timerId.equals(GATHER) || timerId.equals(INTERMISSION))
                     && (state == SessionState.IDLE || state == SessionState.FINISHED)
-                    && present >= config.getSpinUpPlayers();
-            if (waitEnded && session.getNext() == null && startPreset(session, auto, config))
-                return;
+                    && playerCount >= config.getSpinUpPlayers();
+            if (waitEnded && session.getNext() == null && startPreset(session, auto, config)) return;
             var op = switch (timerId) {
                 case GATHER, INTERMISSION -> waitEnded && session.getNext() != null ? SessionOperation.SETUP : null;
                 case SETUP_DEADLINE -> state == SessionState.SETTING_UP ? SessionOperation.RECOVER : null;
                 case CLEAN_DEADLINE -> state == SessionState.ENDING || state == SessionState.CLEANING
                         ? SessionOperation.RECOVER
                         : null;
-                case IDLE -> state == SessionState.RUNNING && present == 0 ? SessionOperation.CLEAN : null;
+                case IDLE -> state == SessionState.RUNNING && playerCount == 0 ? SessionOperation.CLEAN : null;
                 case RETRY -> state == SessionState.ERROR ? SessionOperation.CLEAN : null;
                 default -> null;
             };
@@ -196,7 +193,7 @@ public final class AutoUtils {
                 if (op == SessionOperation.SETUP)
                     session.remove(VoteComponent.getComponentType());
                 GaiaLog.atInfo().withSession(session).log("Auto sends " + op + " to " + sessionId + " after " + timerId);
-                GauntletEventRegistry.dispatch(new SessionEvent(op, sessionId).onComplete(_ -> schedule(sessionId)));
+                GauntletEventRegistry.dispatch(new SessionEvent(op, sessionId).onComplete(_ -> advance(sessionId)));
             }
         }
         advance(session);
@@ -207,12 +204,11 @@ public final class AutoUtils {
      * once the one before it succeeded. Returns false when there was nothing to start
      */
     private static boolean startPreset(@Nonnull GameSession session, @Nonnull AutoComponent auto,
-            @Nonnull AutoSession config) {
+            @Nonnull AutoSessionConfig config) {
         var rotation = config.getRotation();
         var override = auto.getNextPreset();
         var presetId = override != null ? override : rotation == null ? null : rotation.pick(session, auto);
-        if (presetId == null)
-            return false;
+        if (presetId == null) return false;
         if (override != null) {
             auto.setNextPreset(null);
             session.remove(VoteComponent.getComponentType());
@@ -230,14 +226,13 @@ public final class AutoUtils {
                         new SessionQueueEvent(SessionQueueOp.APPEND, sessionId, List.of(preset.getGame()))
                                 .onComplete(queued -> then(sessionId, queued, () -> {
                                     GauntletUtils.sessionFor(sessionId).ifPresent(current -> {
-                                        var latest = auto(current);
-                                        if (latest != null)
-                                            latest.setCurrentPreset(presetId);
-                                        VoteUtils.tell(current, msg("server.gg.plugins.auto.next")
-                                                .param("preset", VoteUtils.title(presetId)));
+                                        var latest = withComponent(current);
+                                        if (latest != null) latest.setCurrentPreset(presetId);
+                                        GauntletUtils.tell(current, msg("server.gg.plugins.auto.next")
+                                                .param("preset", VoteUtils.getPresetTitle(presetId)));
                                     });
                                     GauntletEventRegistry.dispatch(new SessionEvent(SessionOperation.SETUP, sessionId)
-                                            .onComplete(_ -> schedule(sessionId)));
+                                            .onComplete(_ -> advance(sessionId)));
                                 }))))));
         return true;
     }
@@ -246,7 +241,7 @@ public final class AutoUtils {
     private static void then(@Nonnull String sessionId, @Nullable GaiaLog result, @Nonnull Runnable next) {
         GauntletUtils.withHubWorld().execute(() -> {
             if (result != null && result.getLevel().intValue() >= Level.WARNING.intValue()) {
-                schedule(sessionId);
+                advance(sessionId);
                 return;
             }
             next.run();
@@ -258,7 +253,7 @@ public final class AutoUtils {
     public static String upNext(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
         if (auto.getNextPreset() != null)
             return auto.getNextPreset();
-        var config = config(session, auto);
+        var config = getConfig(session, auto);
         var rotation = config == null ? null : config.getRotation();
         return rotation == null ? null : rotation.upNext(session, auto);
     }
@@ -266,23 +261,23 @@ public final class AutoUtils {
     /** Makes the admin's pick the next preset, ending an open vote since its result would be ignored */
     public static void pickNext(@Nonnull GameSession session, @Nonnull AutoComponent auto, @Nonnull String presetId) {
         auto.setNextPreset(presetId);
-        if (!VoteUtils.isOpen(session))
+        if (!VoteUtils.isVotingOpen(session))
             return;
         session.remove(VoteComponent.getComponentType());
-        VoteUtils.tell(session, msg("server.gg.plugins.auto.vote.overridden").param("preset", VoteUtils.title(presetId)));
+        GauntletUtils.tell(session, msg("server.gg.plugins.auto.vote.overridden").param("preset", VoteUtils.getPresetTitle(presetId)));
         HudEvent.refresh(session.getId()).dispatch();
     }
 
     /** Opens a vote now. Only a vote rotation between games can, and not while one is open or an admin picked */
     public static boolean openVote(@Nonnull GameSession session, PlayerRef triggerPlayer) {
-        var auto = auto(session);
-        var config = auto == null ? null : config(session, auto);
+        var auto = withComponent(session);
+        var config = auto == null ? null : getConfig(session, auto);
         if (config == null || !(config.getRotation() instanceof VoteRotation rotation) || !session.available()
-                || VoteUtils.isOpen(session) || auto.getNextPreset() != null)
+                || VoteUtils.isVotingOpen(session) || auto.getNextPreset() != null)
             return false;
         session.remove(VoteComponent.getComponentType());
         rotation.open(session, auto, triggerPlayer);
-        return VoteUtils.isOpen(session);
+        return VoteUtils.isVotingOpen(session);
     }
 
     /** Seconds left before the next game starts, or -1 when the session is not waiting on one */
@@ -306,7 +301,7 @@ public final class AutoUtils {
 
     /** The wait before the next retry, or -1 once the retries ran out and Auto paused the session */
     private static int retryDelay(@Nonnull GameSession session, @Nonnull AutoComponent auto,
-            @Nonnull AutoSession config) {
+            @Nonnull AutoSessionConfig config) {
         var retries = config.getRetrySeconds();
         var failures = Math.max(1, auto.getFailures());
         if (retries == null || failures > retries.length) {
@@ -326,13 +321,12 @@ public final class AutoUtils {
     private static boolean arm(@Nonnull World hub, @Nonnull GameSession session, @Nonnull String timerId, int seconds,
             @Nullable String image) {
         var sessionId = session.getId();
-        var store = GameStore.ensureStore(hub, sessionId);
-        store.ensure(ContextComponent.getComponentType(), () -> new ContextComponent(hub, AutoPlugin.ID, sessionId));
-        if (TimerUtils.isRunning(store, timerId))
-            return false;
+        var game = GameStore.ensureStore(hub, sessionId);
+        game.ensure(ContextComponent.getComponentType(), () -> new ContextComponent(hub, AutoPlugin.ID, sessionId));
+        if (TimerUtils.isRunning(game, timerId)) return false;
         var timer = image == null ? new GameTimerComponent(timerId) : new GameTimerComponent(timerId, image);
-        TimerUtils.start(store, seconds, timer);
-        TimerHud.update(store);
+        TimerUtils.start(game, seconds, timer);
+        TimerHud.update(game);
         return true;
     }
 
@@ -341,14 +335,14 @@ public final class AutoUtils {
      * Auto is off. An empty store is a leftover from before a restart, since its components are not saved
      */
     private static void stop(@Nonnull World hub, @Nonnull String sessionId) {
-        var stores = GameStore.withResource(hub);
-        stores.get(sessionId).ifPresent(store -> {
-            var owner = store.get(ContextComponent.getComponentType()).map(ContextComponent::getGameId);
-            var owned = owner.map(AutoPlugin.ID::equals).orElse(store.getSessionComponents().isEmpty());
+        var games = GameStore.withResource(hub);
+        games.get(sessionId).ifPresent(game -> {
+            var owner = game.get(ContextComponent.getComponentType()).map(ContextComponent::getGameId);
+            var owned = owner.map(AutoPlugin.ID::equals).orElse(game.getSessionComponents().isEmpty());
             if (!owned)
                 return;
-            TimerUtils.cancel(store);
-            stores.remove(sessionId);
+            TimerUtils.cancel(game);
+            games.remove(sessionId);
         });
     }
 }

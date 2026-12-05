@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * How Auto runs one session: which AutoSession it follows and whether an admin paused it.
+ * How Auto runs one session: which AutoSessionConfig it follows and whether an admin paused it.
  * Changed in place, since the session refuses new components while its game runs
  */
 public final class AutoComponent implements SessionComponent {
@@ -46,7 +46,7 @@ public final class AutoComponent implements SessionComponent {
 
     @Getter @Setter private static SessionComponentType<@NotNull AutoComponent> componentType;
 
-    /** The AutoSession to follow, or null to follow the one named after the session */
+    /** The AutoSessionConfig to follow, or null to follow the one named after the session */
     @Getter @Setter @Nullable private volatile String configId;
     @Getter @Setter private volatile boolean paused;
     /** Failures since the last game reached RUNNING. Not saved, a restart starts the count over */
