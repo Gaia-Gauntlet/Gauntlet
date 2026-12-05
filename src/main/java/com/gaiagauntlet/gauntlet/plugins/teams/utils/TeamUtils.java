@@ -381,15 +381,15 @@ public class TeamUtils {
     }
 
     /**
-     * Where a panel stacked just below the viewer's party panel starts. That panel
-     * is shorter for a team that only watches.
+     * Where a panel stacked just below the viewer's party panel starts. That panel's
+     * height depends on the viewer's team.
      */
     public static int belowParty(@Nullable GameEcs game, @Nonnull UUID player) {
         var own = teamOf(game, player).orElse(null);
         if (own == null) {
             return PartyHud.TOP;
         }
-        return PartyHud.TOP + (own.isParticipant() ? PartyHud.HEIGHT : PartyHud.SPECTATING_HEIGHT) + 10;
+        return PartyHud.TOP + PartyHud.height(own) + 10;
     }
 
     public static void applyTeamNameplates(@NonNull GameEcs game) {

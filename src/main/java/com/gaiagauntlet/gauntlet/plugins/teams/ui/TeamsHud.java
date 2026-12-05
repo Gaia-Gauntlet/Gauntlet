@@ -28,7 +28,8 @@ import lombok.NonNull;
 /**
  * Every other participating team in the viewer's session, below the party
  * panel: one row per team
- * with its members' portraits and scores. A row hides once nobody on it is
+ * with its members' portraits and scores, the last slot counting any members
+ * that do not fit. A row hides once nobody on it is
  * online and standing.
  * Games that track their match hand this spot to their lobby scoreboard until
  * the match reaches the arena.
@@ -39,8 +40,10 @@ public final class TeamsHud implements HudElement {
 
     private static final int RIGHT = 12;
     private static final int WIDTH = 250;
+    private static final int MAX_MEMBERS = 4;
     private static final String ROW = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/TeamsHudRow.ui";
     private static final String MEMBER = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/TeamsHudMember.ui";
+    private static final String MORE = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/TeamsHudMore.ui";
 
     private final HudWidgets.Sent sent = new HudWidgets.Sent();
 
@@ -140,13 +143,17 @@ public final class TeamsHud implements HudElement {
         for (int t = 0; t < teams.size(); t++) {
             var row = "#TeamsSidebar[" + t + "]";
             var members = rows.get(t);
+            var shown = shownMembers(members.size());
             var standing = false;
             for (int m = 0; m < members.size(); m++) {
                 var member = members.get(m);
-                var card = row + " #Members[" + m + "]";
                 var online = teamData.isOnline(member);
                 var alive = !TeamUtils.isEliminated(member);
                 standing |= online && alive;
+                if (m >= shown) {
+                    continue;
+                }
+                var card = row + " #Members[" + m + "]";
                 sent.visible(cmd, card + " #Dead", online && !alive);
                 sent.visible(cmd, card + " #Off", !online);
                 sent.text(cmd, card + " #Score", Integer.toString(TeamUtils.score(member)));
@@ -171,14 +178,24 @@ public final class TeamsHud implements HudElement {
             cmd.append("#TeamsSidebar", ROW);
             TeamUtils.icon(cmd, row + " #Icon", row + " #Initial", teams.get(t));
             var members = rows.get(t);
-            for (int m = 0; m < members.size(); m++) {
+            var shown = shownMembers(members.size());
+            for (int m = 0; m < shown; m++) {
                 var card = row + " #Members[" + m + "]";
                 cmd.append(row + " #Members", MEMBER);
                 cmd.set(card + " #Portrait.PlayerUuid", members.get(m).toString());
                 cmd.set(card + " #DeadIcon.Background", TeamUtils.DEAD_ICON);
                 cmd.set(card + " #OffIcon.Background", TeamUtils.DISCONNECTED_ICON);
             }
+            if (shown < members.size()) {
+                cmd.append(row + " #Members", MORE);
+                cmd.set(row + " #Members[" + shown + "] #More.Text", "+" + (members.size() - shown));
+            }
         }
+    }
+
+    /** How many of a row's members get a portrait, leaving the last slot for the overflow count. */
+    private static int shownMembers(int size) {
+        return size <= MAX_MEMBERS ? size : MAX_MEMBERS - 1;
     }
 
     /**

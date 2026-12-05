@@ -1,0 +1,34 @@
+// One member line on the compact party list: small portrait with dead and disconnected overlays,
+// name, and score.
+Group {
+    Anchor: (Height: 24, Bottom: 4);
+    LayoutMode: Left;
+
+    Group {
+        Anchor: (Width: 24, Height: 24);
+
+        PlayerPortrait #Portrait { Anchor: (Width: 24, Height: 24); }
+        Group #Dead {
+            Anchor: (Width: 24, Height: 24);
+            Background: (Color: #000000(0.55));
+            Visible: false;
+            Group #DeadIcon { Anchor: (Width: 24, Height: 24); }
+        }
+        Group #Off {
+            Anchor: (Width: 24, Height: 24);
+            Background: (Color: #000000(0.55));
+            Visible: false;
+            Group #OffIcon { Anchor: (Width: 24, Height: 24); }
+        }
+    }
+
+    Label #Name {
+        FlexWeight: 1;
+        Anchor: (Left: 6);
+        Style: (FontSize: 12, RenderBold: true, TextColor: #ffffff, VerticalAlignment: Center, Wrap: true, WrapMaxLines: 1);
+    }
+    Label #Score {
+        Anchor: (Width: 44);
+        Style: (FontSize: 11, TextColor: #E8A93B, HorizontalAlignment: End, VerticalAlignment: Center);
+    }
+}
