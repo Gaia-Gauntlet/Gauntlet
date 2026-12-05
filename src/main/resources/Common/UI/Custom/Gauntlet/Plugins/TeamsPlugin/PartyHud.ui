@@ -1,5 +1,5 @@
 // The viewer's own team in the top right: icon, name and team score over one card per member, or a
-// two-column list of members when the team is too large for cards. A team that only watches shows
+// list of members in two or three columns when the team is too large for cards. A team that only watches shows
 // its name marked as spectating instead.
 Group #Party {
     Anchor: (Top: 52, Right: 12, Width: 300, Height: 178);
@@ -77,7 +77,12 @@ Group #Party {
         }
         Group #PartyListB {
             FlexWeight: 1;
-            Anchor: (Left: 12);
+            Anchor: (Left: 8);
+            LayoutMode: Top;
+        }
+        Group #PartyListC {
+            FlexWeight: 1;
+            Anchor: (Left: 8);
             LayoutMode: Top;
         }
     }

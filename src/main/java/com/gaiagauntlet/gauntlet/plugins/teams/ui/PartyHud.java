@@ -24,7 +24,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
  * The viewer's own team: icon, name and team score over a card per member with
  * dead and disconnected
  * overlays. Teams larger than {@link #MAX_CARDS} get a two-column list instead,
- * and the panel grows to fit it. The members are rebuilt whenever the viewer's
+ * and teams larger than {@link #MAX_LIST} a denser three-column list without
+ * member scores. The panel grows to fit the list. The members are rebuilt whenever the viewer's
  * team or its members change.
  * 
  * Note: This is NOT a core file, but rather a teams plugin file that renders party info
@@ -37,11 +38,15 @@ public final class PartyHud implements HudElement {
     private static final int SPECTATING_HEIGHT = 64;
     private static final int LIST_BASE_HEIGHT = 86;
     private static final int LIST_ROW_HEIGHT = 28;
+    private static final int DENSE_ROW_HEIGHT = 22;
     private static final int MAX_CARDS = 4;
+    private static final int MAX_LIST = 12;
+    private static final String[] COLUMNS = { "#PartyListA", "#PartyListB", "#PartyListC" };
     private static final int RIGHT = 12;
     private static final int WIDTH = 300;
     private static final String MEMBER = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/PartyMember.ui";
     private static final String LIST_MEMBER = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/PartyListMember.ui";
+    private static final String DENSE_MEMBER = "Gauntlet/Plugins/" + TeamsPlugin.ID + "/PartyDenseMember.ui";
 
     private final HudWidgets.Sent sent = new HudWidgets.Sent();
 
@@ -62,21 +67,30 @@ public final class PartyHud implements HudElement {
         if (size <= MAX_CARDS) {
             return CARDS_HEIGHT;
         }
-        return LIST_BASE_HEIGHT + listRows(size) * LIST_ROW_HEIGHT;
+        return LIST_BASE_HEIGHT + listRows(size) * (size > MAX_LIST ? DENSE_ROW_HEIGHT : LIST_ROW_HEIGHT);
+    }
+
+    private static int listColumns(int size) {
+        return size > MAX_LIST ? 3 : 2;
     }
 
     private static int listRows(int size) {
-        return (size + 1) / 2;
+        var columns = listColumns(size);
+        return (size + columns - 1) / columns;
     }
 
-    /** The member at {@code index}, filling the left column of the list before the right. */
+    @Nonnull
+    private static String memberColumn(int index, int size) {
+        return COLUMNS[index / listRows(size)];
+    }
+
+    /** The member at {@code index}, filling each column of the list before the next. */
     @Nonnull
     private static String memberSelector(int index, int size) {
         if (size <= MAX_CARDS) {
             return "#PartyMembers[" + index + "]";
         }
-        var rows = listRows(size);
-        return index < rows ? "#PartyListA[" + index + "]" : "#PartyListB[" + (index - rows) + "]";
+        return memberColumn(index, size) + "[" + (index % listRows(size)) + "]";
     }
 
     @Nonnull
@@ -139,7 +153,9 @@ public final class PartyHud implements HudElement {
             var online = partyHud.isOnline(member);
             sent.visible(cmd, card + " #Dead", online && TeamUtils.isEliminated(member));
             sent.visible(cmd, card + " #Off", !online);
-            sent.text(cmd, card + " #Score", TeamUtils.score(member) + " pts");
+            if (members.size() <= MAX_LIST) {
+                sent.text(cmd, card + " #Score", TeamUtils.score(member) + " pts");
+            }
         }
         return true;
     }
@@ -163,10 +179,13 @@ public final class PartyHud implements HudElement {
         cmd.clear("#PartyMembers");
         cmd.clear("#PartyListA");
         cmd.clear("#PartyListB");
+        cmd.clear("#PartyListC");
+        cmd.set("#PartyListC.Visible", members.size() > MAX_LIST);
+        var listMember = members.size() > MAX_LIST ? DENSE_MEMBER : LIST_MEMBER;
         for (int i = 0; i < members.size(); i++) {
             var card = memberSelector(i, members.size());
             if (list) {
-                cmd.append(card.substring(0, card.indexOf('[')), LIST_MEMBER);
+                cmd.append(memberColumn(i, members.size()), listMember);
             } else {
                 cmd.append("#PartyMembers", MEMBER);
             }
