@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.interaction.components.CarriedBlock;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.SpawnUtil;
@@ -304,24 +305,31 @@ public final class PlayerUtils {
     public static void reset(PlayerRef playerRef) {
         var ref = playerRef.getReference();
         if (ref == null) return;
-        var accessor = ref.getStore();
+        var store = ref.getStore();
 
         // clear inventory
         InventoryComponent
-            .getCombined(accessor, ref, InventoryComponent.EVERYTHING)
+            .getCombined(store, ref, InventoryComponent.EVERYTHING)
             .clear();
 
         // EVERYTHING does not include tools, so we clear them separately
-        final var toolComponent = accessor.getComponent(ref, InventoryComponent.Tool.getComponentType());
+        final var toolComponent = store.getComponent(ref, InventoryComponent.Tool.getComponentType());
         if (toolComponent != null)
             toolComponent.getInventory().clear();
 
-        Player.setGameMode(ref, GameMode.Adventure, accessor);
+        Player.setGameMode(ref, GameMode.Adventure, store);
 
-        // restore health
-        EntityStatMap stats = accessor.getComponent(ref, EntityStatMap.getComponentType());
+        // Restore health
+        EntityStatMap stats = store.getComponent(ref, EntityStatMap.getComponentType());
         if (stats != null) {
             stats.maximizeStatValue(DefaultEntityStatTypes.getHealth());
+        }
+
+        // Clear carried block
+        var carriedBlock = store.getComponent(ref, CarriedBlock.getComponentType());
+        if (carriedBlock != null) {
+            carriedBlock.clearItemBlockKey();
+            carriedBlock.clearItemContainer();
         }
     }
 }
