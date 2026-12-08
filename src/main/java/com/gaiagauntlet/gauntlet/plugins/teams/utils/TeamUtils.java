@@ -420,7 +420,7 @@ public class TeamUtils {
                 var store = ref.getStore();
                 var nameplate = store.getComponentConcurrent(ref, Nameplate.getComponentType());
                 if (nameplate == null) return;
-                nameplate.setColor((Color) null);
+                nameplate.setColor(new Color((byte) 255, (byte) 255, (byte) 255));
                 nameplate.setText(player.getUsername());
             }
         }
