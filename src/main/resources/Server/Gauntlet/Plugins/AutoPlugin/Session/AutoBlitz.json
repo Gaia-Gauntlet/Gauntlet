@@ -8,9 +8,10 @@
     30
   ],
   "Rotation": {
-    "Type": "Sequential",
-    "Presets": [
-      "EZ_Basic"
+    "Type": "Vote",
+    "Pool": [
+      "EZ_Doubles",
+      "EZ_Solos"
     ]
   }
 }

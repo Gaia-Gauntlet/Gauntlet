@@ -269,11 +269,16 @@ public class SessionHandlers extends HandlerUtils {
         var gameQueue = sessionEvt.getNewQueue();
         // validate games
         if (op != SessionQueueOp.REMOVE) {
-
             for (var game : gameQueue) {
                 if (!GameRegistry.hasGame(game)) {
                     // validation failed
-                    Resolve.error(sessionEvt, session, "server.gg.events.session.generic.missing.game");
+                    var e = new IllegalStateException("Invalid State");
+                    sessionEvt.complete(
+                        GaiaLog.atError(e).withSession(session)
+                            .log(MessageUtils.msg("server.gg.events.session.generic.missing.game")
+                                .param("sessionId", session.getId())
+                                .param("cause", MessageUtils.reason(e))
+                                .param("gameId", game)));
                     return;
                 }
             }

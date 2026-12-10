@@ -20,11 +20,11 @@ import com.hypixel.hytale.codec.validation.Validators;
 
 import lombok.Getter;
 
-public class AutoSession implements JsonAssetWithMap<String, DefaultAssetMap<String, AutoSession>> {
+public class AutoSessionConfig implements JsonAssetWithMap<String, DefaultAssetMap<String, AutoSessionConfig>> {
     @Nonnull
-    public static final AssetBuilderCodec<String, @NotNull AutoSession> CODEC = AssetBuilderCodec.builder(
-            AutoSession.class,
-            AutoSession::new,
+    public static final AssetBuilderCodec<String, @NotNull AutoSessionConfig> CODEC = AssetBuilderCodec.builder(
+            AutoSessionConfig.class,
+            AutoSessionConfig::new,
             Codec.STRING,
             (auto, id) -> auto.id = id,
             auto -> auto.id,
@@ -81,38 +81,28 @@ public class AutoSession implements JsonAssetWithMap<String, DefaultAssetMap<Str
             .add()
             .build();
 
-    private static AssetStore<String, AutoSession, DefaultAssetMap<String, AutoSession>> ASSET_STORE;
+    private static AssetStore<String, AutoSessionConfig, DefaultAssetMap<String, AutoSessionConfig>> ASSET_STORE;
 
     private AssetExtraInfo.Data data;
-    @Getter
-    private String id;
-    @Getter
-    @Nullable
-    private PresetRotation rotation;
-    @Getter
-    private int spinUpPlayers = 1;
-    @Getter
-    private int gatherSeconds = 5;
-    @Getter
-    private int intermissionSeconds = 15;
-    @Getter
-    private int idleGraceSeconds = 60;
-    @Getter
-    private int setupTimeoutSeconds = 60;
-    @Getter
-    private int cleanTimeoutSeconds = 30;
-    @Getter
-    private int[] retrySeconds = { 5, 15, 60 };
+    @Getter private String id;
+    @Getter @Nullable private PresetRotation rotation;
+    @Getter private int spinUpPlayers = 1;
+    @Getter private int gatherSeconds = 5;
+    @Getter private int intermissionSeconds = 15;
+    @Getter private int idleGraceSeconds = 60;
+    @Getter private int setupTimeoutSeconds = 60;
+    @Getter private int cleanTimeoutSeconds = 30;
+    @Getter private int[] retrySeconds = { 5, 15, 60 };
 
     @Nullable
-    public static AssetStore<String, AutoSession, DefaultAssetMap<String, AutoSession>> getAssetStore() {
+    public static AssetStore<String, AutoSessionConfig, DefaultAssetMap<String, AutoSessionConfig>> getAssetStore() {
         if (ASSET_STORE == null)
-            ASSET_STORE = AssetRegistry.getAssetStore(AutoSession.class);
+            ASSET_STORE = AssetRegistry.getAssetStore(AutoSessionConfig.class);
         return ASSET_STORE;
     }
 
     @Nonnull
-    public static Map<String, AutoSession> getAssetMap() {
+    public static Map<String, AutoSessionConfig> getAssetMap() {
         var store = getAssetStore();
         return store == null ? Map.of() : store.getAssetMap().getAssetMap();
     }

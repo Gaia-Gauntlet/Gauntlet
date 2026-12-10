@@ -10,6 +10,7 @@ import javax.annotation.Nullable;
 
 import com.gaiagauntlet.gauntlet.core.GauntletUtils;
 import com.gaiagauntlet.gauntlet.core.orchestrator.GauntletOrchestrator;
+import com.gaiagauntlet.gauntlet.plugins.auto.ui.VotePage;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import org.jetbrains.annotations.NotNull;
 
@@ -57,25 +58,25 @@ public final class VoteRotation extends PresetRotation {
             if (ref == null) return;
             var store = ref.getStore();
 
-            GauntletOrchestrator.openPage(store, ref, playerRef, VoteUtils.PAGE_ID, session);
+            GauntletOrchestrator.openPage(store, ref, playerRef, VotePage.PAGE_ID, session);
         }
     }
 
     @Override
     public void open(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
-        if (VoteUtils.isOpen(session) || pool.length == 0)
+        if (VoteUtils.isVotingOpen(session) || pool.length == 0)
             return;
         var offered = new ArrayList<>(List.of(pool));
         if (offered.size() > choices)
             offered.remove(auto.getCurrentPreset());
         Collections.shuffle(offered, ThreadLocalRandom.current());
-        VoteUtils.open(session, offered.subList(0, Math.min(choices, offered.size())));
+        VoteUtils.openVote(session, offered.subList(0, Math.min(choices, offered.size())));
     }
 
     @Nullable
     @Override
     public String pick(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
-        var vote = VoteUtils.get(session);
+        var vote = VoteUtils.withComponent(session);
         var winner = vote == null ? random(List.of(pool)) : decided(vote);
         session.remove(VoteComponent.getComponentType());
         return winner;
@@ -84,7 +85,7 @@ public final class VoteRotation extends PresetRotation {
     @Nullable
     @Override
     public String upNext(@Nonnull GameSession session, @Nonnull AutoComponent auto) {
-        var vote = VoteUtils.get(session);
+        var vote = VoteUtils.withComponent(session);
         if (vote == null)
             return null;
         return vote.isClosed() ? vote.getWinner() : vote.leader(ThreadLocalRandom.current());

@@ -19,37 +19,33 @@ import com.hypixel.hytale.server.core.Message;
  * session to vote with /vote. Changes are made on the hub thread while the session is between games
  */
 public final class VoteUtils {
-
-    public static final String PAGE_ID = "Vote";
-
-    private VoteUtils() {
-    }
+    private VoteUtils() {}
 
     @Nullable
-    public static VoteComponent get(@Nullable GameSession session) {
+    public static VoteComponent withComponent(@Nullable GameSession session) {
         return session == null ? null : session.get(VoteComponent.getComponentType()).orElse(null);
     }
 
-    public static boolean isOpen(@Nullable GameSession session) {
-        var vote = get(session);
+    public static boolean isVotingOpen(@Nullable GameSession session) {
+        var vote = withComponent(session);
         return vote != null && !vote.isClosed();
     }
 
-    public static void open(@Nonnull GameSession session, @Nonnull List<String> options) {
+    public static void openVote(@Nonnull GameSession session, @Nonnull List<String> options) {
         session.put(VoteComponent.getComponentType(), new VoteComponent(options));
-        tell(session, msg("server.gg.plugins.auto.vote.open"));
+        GauntletUtils.tell(session, msg("server.gg.plugins.auto.vote.open"));
         HudEvent.refresh(session.getId()).dispatch();
     }
 
     /** Ends the voting early and locks the winner. The intermission keeps counting down */
-    public static boolean close(@Nonnull GameSession session) {
-        var vote = get(session);
+    public static boolean closeVote(@Nonnull GameSession session) {
+        var vote = withComponent(session);
         if (vote == null || vote.isClosed())
             return false;
         var winner = vote.leader(ThreadLocalRandom.current());
         vote.close(winner);
-        tell(session, winner == null ? msg("server.gg.plugins.auto.vote.none")
-                : msg("server.gg.plugins.auto.vote.won").param("preset", title(winner))
+        GauntletUtils.tell(session, winner == null ? msg("server.gg.plugins.auto.vote.none")
+                : msg("server.gg.plugins.auto.vote.won").param("preset", getPresetTitle(winner))
                         .param("votes", vote.tally().get(winner)));
         HudEvent.refresh(session.getId()).dispatch();
         return true;
@@ -57,14 +53,9 @@ public final class VoteUtils {
 
     /** The translated title of a preset, or its id when the preset is not loaded */
     @Nonnull
-    public static Message title(@Nonnull String presetId) {
+    public static Message getPresetTitle(@Nonnull String presetId) {
         var preset = SessionPreset.getAssetMap().get(presetId);
         return preset == null ? Message.raw(presetId) : Message.translation(preset.getTitle());
     }
 
-    public static void tell(@Nonnull GameSession session, @Nonnull Message message) {
-        for (var player : GauntletUtils.playersFor(session)) {
-            player.sendMessage(message);
-        }
-    }
 }

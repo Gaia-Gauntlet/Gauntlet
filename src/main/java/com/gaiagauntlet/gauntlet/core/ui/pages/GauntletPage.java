@@ -124,7 +124,7 @@ public abstract class GauntletPage extends InteractiveCustomUIPage<AdminPageEven
     }
 
     private void startRefresh() {
-        var task = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(this::refreshTick, refreshMillis, refreshMillis, TimeUnit.MILLISECONDS);
+        var task = HytaleServer.get().getTaskRegistry().scheduleAtFixedRate(this::refreshTick, refreshMillis, refreshMillis, TimeUnit.MILLISECONDS);
         if (!refresh.compareAndSet(null, task)) {
             task.cancel(false);
         }

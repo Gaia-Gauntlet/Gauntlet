@@ -1,7 +1,7 @@
 {
     "Group": "com.gaiagauntlet.gauntlet",
     "Name": "Gauntlet",
-    "Version": "1.0.1",
+    "Version": "1.1.2",
     "Description": "Abstracted game logic for Gaia Gauntlet.",
     "Authors": [
         {
@@ -17,7 +17,7 @@
         }
     ],
     "Website": "https://gaiagauntlet.com",
-    "ServerVersion": ">=0.7.0 <0.8.0",
+    "ServerVersion": "^0.8.0",
     "Dependencies": {
         "Hytale:AssetModule": "*",
         "Hytale:EntityModule": "*",

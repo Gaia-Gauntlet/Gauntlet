@@ -254,12 +254,6 @@ public final class SpectatingSystems {
         private final Set<Dependency<EntityStore>> dependencies = Collections.singleton(
                 new SystemDependency<>(Order.AFTER, EntityTrackerSystems.CollectVisible.class));
 
-        @Nullable
-        @Override
-        public SystemGroup<EntityStore> getGroup() {
-            return EntityTrackerSystems.FIND_VISIBLE_ENTITIES_GROUP;
-        }
-
         @Nonnull
         @Override
         public Set<Dependency<EntityStore>> getDependencies() {

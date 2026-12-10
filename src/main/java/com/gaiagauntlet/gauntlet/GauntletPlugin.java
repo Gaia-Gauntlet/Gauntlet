@@ -1,6 +1,7 @@
 package com.gaiagauntlet.gauntlet;
 
 import com.gaiagauntlet.gauntlet.core.GauntletCore;
+import com.gaiagauntlet.gauntlet.plugins.auto.ui.VotePage;
 import com.gaiagauntlet.gauntlet.utils.VoiceTransferGuard;
 import com.gaiagauntlet.gauntlet.core.commands.GauntletCommand;
 import com.gaiagauntlet.gauntlet.core.commands.OpenPageCommand;
@@ -15,7 +16,6 @@ import com.gaiagauntlet.gauntlet.core.ui.pages.PartyPage;
 import com.gaiagauntlet.gauntlet.core.ui.pages.SessionsPage;
 import com.gaiagauntlet.gauntlet.plugins.announcer.AnnouncerPlugin;
 import com.gaiagauntlet.gauntlet.plugins.auto.AutoPlugin;
-import com.gaiagauntlet.gauntlet.plugins.auto.utils.VoteUtils;
 import com.gaiagauntlet.gauntlet.plugins.career.CareerPlugin;
 import com.gaiagauntlet.gauntlet.plugins.chat.ChatPlugin;
 import com.gaiagauntlet.gauntlet.plugins.config.ConfigPlugin;
@@ -87,7 +87,7 @@ public class GauntletPlugin extends JavaPlugin {
         getCommandRegistry()
             .registerCommand(new OpenPageCommand("sessions", "Browse and join sessions", SessionsPage.ID));
         getCommandRegistry()
-            .registerCommand(new OpenPageCommand("vote", "Vote for your session's next game", VoteUtils.PAGE_ID));
+            .registerCommand(new OpenPageCommand("vote", "Vote for your session's next game", VotePage.PAGE_ID));
     }
 
     private void setupComponents() {

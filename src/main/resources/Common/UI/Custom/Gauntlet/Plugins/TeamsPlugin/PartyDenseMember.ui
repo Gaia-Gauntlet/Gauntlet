@@ -1,0 +1,30 @@
+// One member line on the dense party list for very large teams: small portrait with dead and
+// disconnected overlays, and name.
+Group {
+    Anchor: (Height: 18, Bottom: 4);
+    LayoutMode: Left;
+
+    Group {
+        Anchor: (Width: 18, Height: 18);
+
+        PlayerPortrait #Portrait { Anchor: (Width: 18, Height: 18); }
+        Group #Dead {
+            Anchor: (Width: 18, Height: 18);
+            Background: (Color: #000000(0.55));
+            Visible: false;
+            Group #DeadIcon { Anchor: (Width: 18, Height: 18); }
+        }
+        Group #Off {
+            Anchor: (Width: 18, Height: 18);
+            Background: (Color: #000000(0.55));
+            Visible: false;
+            Group #OffIcon { Anchor: (Width: 18, Height: 18); }
+        }
+    }
+
+    Label #Name {
+        FlexWeight: 1;
+        Anchor: (Left: 4);
+        Style: (FontSize: 11, RenderBold: true, TextColor: #ffffff, VerticalAlignment: Center, Wrap: true, WrapMaxLines: 1);
+    }
+}

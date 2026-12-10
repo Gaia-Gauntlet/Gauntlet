@@ -100,15 +100,10 @@ public class SessionPreset implements JsonAssetWithMap<String, DefaultAssetMap<S
             new AssetKeyValidator<>(SessionPreset::getAssetStore));
 
     private AssetExtraInfo.Data data;
-    @Getter
-    private String id;
-    @Getter
-    private String title;
-    @Getter
-    @Nullable
-    private String description;
-    @Getter
-    private String game;
+    @Getter private String id;
+    @Getter private String title;
+    @Getter @Nullable private String description;
+    @Getter private String game;
     private Map<String, SessionComponent> components = Map.of();
 
     /**
