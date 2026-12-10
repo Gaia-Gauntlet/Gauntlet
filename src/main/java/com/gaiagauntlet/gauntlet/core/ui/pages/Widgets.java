@@ -74,14 +74,20 @@ public final class Widgets {
     }
 
     public static void fillPicker(@Nonnull UICommandBuilder cmd, @Nonnull String picker, @Nonnull List<Option> options) {
+        fillPicker(cmd, picker, options, null);
+    }
+
+    public static void fillPicker(@Nonnull UICommandBuilder cmd, @Nonnull String picker, @Nonnull List<Option> options,
+            @Nullable String selected) {
         var entries = new ArrayList<DropdownEntryInfo>(options.size());
         for (var option : options) {
             entries.add(new DropdownEntryInfo(LocalizableString.fromString(option.label()), option.value()));
         }
         cmd.set(picker + ".Entries", entries);
-        if (!options.isEmpty() && options.getFirst().value() != null) {
-            cmd.set(picker + ".Value", options.getFirst().value());
-        }
+        if (options.isEmpty()) return;
+        var value = options.stream().map(Option::value).filter(v -> v.equals(selected)).findFirst()
+                .orElse(options.getFirst().value());
+        cmd.set(picker + ".Value", value);
     }
 
     @Nonnull

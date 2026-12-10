@@ -22,6 +22,7 @@ import com.gaiagauntlet.gauntlet.plugins.config.ConfigPlugin;
 import com.gaiagauntlet.gauntlet.plugins.events.MatchEventsPlugin;
 import com.gaiagauntlet.gauntlet.plugins.gamestate.GameStatePlugin;
 import com.gaiagauntlet.gauntlet.plugins.gamestore.GameStorePlugin;
+import com.gaiagauntlet.gauntlet.plugins.intro.IntroPlugin;
 import com.gaiagauntlet.gauntlet.plugins.lobbycontroller.LobbyControllerPlugin;
 import com.gaiagauntlet.gauntlet.plugins.spectator.SpectatorPlugin;
 import com.gaiagauntlet.gauntlet.plugins.teams.TeamsPlugin;
@@ -116,6 +117,7 @@ public class GauntletPlugin extends JavaPlugin {
         GameRegistry.registerPlugin(TimerPlugin.ID, this, TimerPlugin::new);
         GameRegistry.registerPlugin(AutoPlugin.ID, this, AutoPlugin::new);
         GameRegistry.registerPlugin(CareerPlugin.ID, this, CareerPlugin::new);
+        GameRegistry.registerPlugin(IntroPlugin.ID, this, IntroPlugin::new);
     }
 
     private void setupEvents() {

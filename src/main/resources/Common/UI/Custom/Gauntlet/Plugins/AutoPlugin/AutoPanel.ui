@@ -5,6 +5,7 @@ Group {
     Visible: false;
 
     $G.@Column {
+
         $G.@Card {
             $G.@Header { @Text = "Status"; }
             $G.@Field #AutoInstalledField { @Key = "Installed"; }

@@ -1,0 +1,34 @@
+$G = "../../Admin/Common.ui";
+
+Group {
+    LayoutMode: Left;
+    Visible: false;
+
+    $G.@Column {
+        $G.@Card {
+            $G.@Header { @Text = "Status"; }
+            $G.@Field #IntroInstalledField  { @Key = "Installed"; }
+            $G.@Field #IntroStateField      { @Key = "State"; }
+            $G.@Field #IntroNextField       { @Key = "Up next"; }
+            $G.@Field #IntroSequenceField   { @Key = "Sequence"; }
+            $G.@Field #IntroTransitionField { @Key = "Transition"; }
+        }
+    }
+
+    $G.@Gutter {}
+
+    $G.@Column {
+        $G.@Card {
+            $G.@Header { @Text = "Transition"; }
+            $G.@Caption { @Text = "Camera sequence"; }
+            $G.@PickerRow {
+                $G.@Picker #IntroSequencePicker {}
+            }
+            $G.@ButtonRow {
+                $G.@Confirm #IntroBegin { @Anchor = (Right: 3); Text: "Begin Transition"; }
+                $G.@Action #IntroCancel { @Anchor = (Left: 3); Text: "Cancel Transition"; }
+            }
+            $G.@Note { @Text = "Plays the sequence for everyone in the session, then starts the queued game. Cancelling returns everyone's camera and keeps the game queued. Not available while Auto runs the session."; }
+        }
+    }
+}
