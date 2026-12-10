@@ -59,7 +59,7 @@ public final class IntroUtils {
     public static boolean begin(@Nonnull GameSession session, @Nonnull String sequenceId) {
         var intro = intro(session);
         var sequence = CameraSequenceAsset.getAssetMap().getAsset(sequenceId);
-        if (intro == null || AutoUtils.runs(session) || !session.available() || session.getNext() == null
+        if (intro == null || AutoUtils.isAuto(session) || !session.available() || session.getNext() == null
                 || !playable(sequence))
             return false;
 

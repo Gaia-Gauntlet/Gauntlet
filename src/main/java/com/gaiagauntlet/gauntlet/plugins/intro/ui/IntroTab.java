@@ -57,7 +57,7 @@ public final class IntroTab implements AdminTab {
         var intro = installed ? session.get(IntroComponent.getComponentType()).orElse(null) : null;
         Widgets.field(cmd, "IntroInstalledField", session == null ? "N/A"
                 : !installed ? "no, install Intro from the Session tab"
-                : AutoUtils.runs(session) ? "yes, but Auto runs this session so Intro is off" : "yes");
+                : AutoUtils.isAuto(session) ? "yes, but Auto runs this session so Intro is off" : "yes");
         Widgets.field(cmd, "IntroStateField", session == null ? "N/A" : session.getSessionState().name());
         Widgets.field(cmd, "IntroNextField", session == null || session.getNext() == null ? "none" : session.getNext());
         Widgets.field(cmd, "IntroSequenceField", intro == null || intro.getSequenceAssetId() == null ? "none"
@@ -84,7 +84,7 @@ public final class IntroTab implements AdminTab {
             });
             return Widgets.ok("Transition cancelled for " + session.getId());
         }
-        if (AutoUtils.runs(session)) return Widgets.fail("Auto runs this session, so Intro is off");
+        if (AutoUtils.isAuto(session)) return Widgets.fail("Auto runs this session, so Intro is off");
         if (!session.available()) return Widgets.fail("A transition can only begin between games");
         if (session.getNext() == null) return Widgets.fail("No game is queued, so queue one first");
         var sequenceId = event.pick();
