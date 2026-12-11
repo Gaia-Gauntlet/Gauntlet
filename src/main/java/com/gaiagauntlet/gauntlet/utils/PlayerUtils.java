@@ -326,10 +326,6 @@ public final class PlayerUtils {
         }
 
         // Clear carried block
-        var carriedBlock = store.getComponent(ref, CarriedBlock.getComponentType());
-        if (carriedBlock != null) {
-            carriedBlock.clearItemBlockKey();
-            carriedBlock.clearItemContainer();
-        }
+        store.removeComponentIfExists(ref, CarriedBlock.getComponentType());
     }
 }

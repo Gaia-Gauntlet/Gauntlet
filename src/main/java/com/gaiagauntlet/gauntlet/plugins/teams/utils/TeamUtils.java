@@ -392,6 +392,8 @@ public class TeamUtils {
         return PartyHud.TOP + PartyHud.height(own) + 10;
     }
 
+    // TODO: Apply this when a player joins a team. Right now there's no single function that
+    //  adds players to teams, so it's not so easy right now.
     public static void applyTeamNameplates(@NonNull GameEcs game) {
         var teamList = withTeamList(game);
         for (TeamComponent team : teamList.getTeams().values()) {
@@ -420,8 +422,10 @@ public class TeamUtils {
                 var store = ref.getStore();
                 var nameplate = store.getComponentConcurrent(ref, Nameplate.getComponentType());
                 if (nameplate == null) return;
-                nameplate.setColor(new Color((byte) 255, (byte) 255, (byte) 255));
-                nameplate.setText(player.getUsername());
+                store.tryRemoveComponent(ref, Nameplate.getComponentType());
+                store.addComponent(ref, Nameplate.getComponentType(),
+                    new Nameplate(player.getUsername())
+                );
             }
         }
     }
