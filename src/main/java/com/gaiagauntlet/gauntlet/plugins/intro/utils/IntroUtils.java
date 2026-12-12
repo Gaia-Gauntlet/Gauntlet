@@ -75,13 +75,10 @@ public final class IntroUtils {
             finish(sessionId, token);
             return true;
         }
-        for (var player : players) {
-            var world = PlayerUtils.worldOf(player);
-            if (world == null)
-                continue;
-            world.execute(() -> sequence.play(world, player,
-                    () -> GauntletUtils.run(GauntletUtils.withHubWorld(), () -> finish(sessionId, token))));
-        }
+        var hub = GauntletUtils.withHubWorld();
+        GauntletUtils.run(hub, () -> sequence.play(hub, null,
+            () -> GauntletUtils.run(hub, () -> finish(sessionId, token))
+        ));
         return true;
     }
 
