@@ -216,7 +216,7 @@ public final class SpectatorCamera {
         var pivot = new Vector3d(targetTransform.getPosition()).add(0, pivotHeight, 0);
         var backward = Transform.getDirection(cameraRotation.pitch(), cameraRotation.yaw()).negate();
         double distance = DISTANCE;
-        var hit = TargetUtil.getTargetBlock(accessor.getExternalData().getWorld(),
+        var hit = TargetUtil.getTargetBlock(accessor.getExternalData().getWorld().getChunkStore(),
                 (blockTypeId, fluidId) -> BlockType.blocksLineOfSight(blockTypeId),
                 pivot.x, pivot.y, pivot.z, backward.x, backward.y, backward.z, DISTANCE);
         if (hit != null) {
