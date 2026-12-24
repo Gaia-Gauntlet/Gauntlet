@@ -5,9 +5,6 @@ import com.gaiagauntlet.gauntlet.core.session.components.GameSession;
 import com.gaiagauntlet.gauntlet.plugins.spectator.SpectatorCamera;
 import com.gaiagauntlet.gauntlet.plugins.spectator.components.SpectatorComponent;
 import com.hypixel.hytale.component.*;
-import com.hypixel.hytale.component.dependency.Dependency;
-import com.hypixel.hytale.component.dependency.Order;
-import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefChangeSystem;
 import com.hypixel.hytale.component.system.RefSystem;
@@ -19,16 +16,14 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.gamemode.GameModeTypes;
 import com.hypixel.hytale.server.core.modules.entity.player.CreativeEraserSystems;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
+import com.hypixel.hytale.server.core.modules.entity.tracker.EntityVisibilityFilter;
 import com.hypixel.hytale.server.core.modules.interaction.Interactions;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.Collections;
 import java.util.Objects;
-import java.util.Set;
 
 /** ECS systems that react to the {@link SpectatorComponent} component and hide spectators from each other. */
 public final class SpectatingSystems {
@@ -246,62 +241,24 @@ public final class SpectatingSystems {
         }
     }
 
-    /** Removes spectators from every other arena player's visible set so they never see each other. */
-    public static final class HideSpectators extends EntityTickingSystem<EntityStore> {
-
-        private final Query<EntityStore> query = Query.and(EntityTrackerSystems.EntityViewer.getComponentType(),
-                PlayerRef.getComponentType());
-        private final Set<Dependency<EntityStore>> dependencies = Collections.singleton(
-                new SystemDependency<>(Order.AFTER, EntityTrackerSystems.CollectVisible.class));
-
-        @Nonnull
-        @Override
-        public Set<Dependency<EntityStore>> getDependencies() {
-            return dependencies;
-        }
+    public static final class HideSpectatorsSystem extends EntityVisibilityFilter {
 
         @Nonnull
         @Override
         public Query<EntityStore> getQuery() {
-            return query;
+            return SpectatorComponent.getComponentType();
         }
 
         @Override
-        public boolean isParallel(int archetypeChunkSize, int taskCount) {
-            return EntityTickingSystem.maybeUseParallel(archetypeChunkSize, taskCount);
-        }
-
-        @Override
-        public void tick(float dt, int systemIndex, @Nonnull Store<EntityStore> store) {
-            if (store.getEntityCountFor(SpectatorComponent.getComponentType()) == 0) {
-                return;
-            }
-            super.tick(dt, systemIndex, store);
-        }
-
-        @Override
-        public void tick(float dt, int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+        public boolean appliesTo(@Nonnull ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex,
                 @Nonnull CommandBuffer<EntityStore> commandBuffer) {
-            var viewer = chunk.getComponent(index, EntityTrackerSystems.EntityViewer.getComponentType());
-            if (viewer == null) {
-                return;
-            }
-            // A spectator still sees their own entity: updates to it, such as their controls, reach them only through it.
-            var self = chunk.getReferenceTo(index);
-            for (var iterator = viewer.visible.iterator(); iterator.hasNext();) {
-                var ref = iterator.next();
-                if (!ref.isValid()) {
-                    iterator.remove();
-                    continue;
-                }
-                if (ref.equals(self)) {
-                    continue;
-                }
-                if (commandBuffer.getArchetype(ref).contains(SpectatorComponent.getComponentType())) {
-                    viewer.hiddenCount++;
-                    iterator.remove();
-                }
-            }
+            return viewerChunk.getArchetype().contains(PlayerRef.getComponentType());
+        }
+
+        @Override
+        public boolean isHidden(@Nonnull ArchetypeChunk<EntityStore> viewerChunk, int viewerIndex,
+                @Nonnull Ref<EntityStore> targetRef, @Nonnull CommandBuffer<EntityStore> commandBuffer) {
+            return !targetRef.equals(viewerChunk.getReferenceTo(viewerIndex));
         }
     }
 }

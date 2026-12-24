@@ -1,9 +1,12 @@
 package com.gaiagauntlet.gauntlet.core.hud.huds;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -46,6 +49,8 @@ public final class GauntletHud extends CustomUIHud {
     /** Visibility last sent for each element, so only changes are pushed. */
     private final boolean[] shown = new boolean[elements.size()];
 
+    private final Set<String> needsRebuild = new HashSet<>();
+
     /**
      * Builds and renders touch the elements' caches, so HUD events from different
      * world threads take turns.
@@ -85,48 +90,59 @@ public final class GauntletHud extends CustomUIHud {
         if (element == null) {
             return;
         }
-        send(cmd -> apply(cmd, element, getPlayerRef(), syncSession(cmd), data, false));
+        synchronized (lock) {
+            redraw(element, syncSession(), () -> data);
+        }
     }
 
     /** Gathers and redraws one element, or every element when the id is null. */
     public void refresh(@Nullable String hudId) {
-        send(cmd -> {
-            var player = getPlayerRef();
-            var session = syncSession(cmd);
+        synchronized (lock) {
+            var session = syncSession();
             for (var element : elements.values()) {
                 if (hudId == null || hudId.equals(element.getId())) {
-                    apply(cmd, element, player, session, element.gather(player, session), false);
+                    redraw(element, session, () -> element.gather(getPlayerRef(), session));
                 }
-            }
-        });
-    }
-
-    private void send(@Nonnull Consumer<UICommandBuilder> writer) {
-        synchronized (lock) {
-            var cmd = new UICommandBuilder();
-            try {
-                writer.accept(cmd);
-            } catch (RuntimeException e) {
-                LOGGER.atWarning().withCause(e).log("HUD for %s failed to render; nothing sent",
-                        getPlayerRef().getUsername());
-                return;
-            }
-            if (cmd.getCommands().length > 0) {
-                update(false, cmd);
             }
         }
     }
 
-    /** Refills every element's session-bound parts when the player has moved to another session. */
+    private void redraw(@Nonnull HudElement element, @Nullable GameSession session,
+            @Nonnull Supplier<HudDataSnapshot> source) {
+        send(element, cmd -> {
+            if (needsRebuild.contains(element.getId())) {
+                element.buildOnce(cmd, getPlayerRef(), session);
+            }
+            apply(cmd, element, getPlayerRef(), session, source.get(), false);
+        });
+    }
+
+    private void send(@Nonnull HudElement element, @Nonnull Consumer<UICommandBuilder> writer) {
+        var id = element.getId();
+        var cmd = new UICommandBuilder();
+        try {
+            writer.accept(cmd);
+        } catch (RuntimeException e) {
+            needsRebuild.add(id);
+            LOGGER.atWarning().withCause(e).log("HUD element %s for %s failed to render; it was not updated",
+                    id, getPlayerRef().getUsername());
+            return;
+        }
+        needsRebuild.remove(id);
+        if (cmd.getCommands().length > 0) {
+            update(false, cmd);
+        }
+    }
+
     @Nullable
-    private GameSession syncSession(@Nonnull UICommandBuilder cmd) {
+    private GameSession syncSession() {
         var player = getPlayerRef();
         var session = sessionOf(player);
         var id = session == null ? null : session.getId();
         if (!Objects.equals(id, sessionId)) {
             sessionId = id;
             for (var element : elements.values()) {
-                element.buildOnce(cmd, player, session);
+                send(element, cmd -> element.buildOnce(cmd, player, session));
             }
         }
         return session;
