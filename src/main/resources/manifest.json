@@ -1,7 +1,7 @@
 {
     "Group": "com.gaiagauntlet.gauntlet",
     "Name": "Gauntlet",
-    "Version": "1.2.4",
+    "Version": "1.3.0",
     "Description": "Abstracted game logic for Gaia Gauntlet.",
     "Authors": [
         {

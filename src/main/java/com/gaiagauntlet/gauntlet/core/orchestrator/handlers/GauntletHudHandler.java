@@ -3,12 +3,15 @@ package com.gaiagauntlet.gauntlet.core.orchestrator.handlers;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
 
 import com.gaiagauntlet.gauntlet.core.GauntletUtils;
 import com.gaiagauntlet.gauntlet.core.admin.GaiaLog;
@@ -23,6 +26,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 
 public class GauntletHudHandler {
@@ -74,20 +78,38 @@ public class GauntletHudHandler {
     }
 
     public static void onHudEvent(HudEvent evt) {
-        var players = gatherEventPlayers(evt);
-        GauntletUtils.run(evt.getWorld(), () -> {
+        var playersByWorld = new HashMap<World, List<PlayerRef>>();
+        for (var player : gatherEventPlayers(evt)) {
+            var world = occupiedWorld(player);
+            if (world != null) {
+                playersByWorld.computeIfAbsent(world, _ -> new ArrayList<>()).add(player);
+            }
+        }
+        playersByWorld.forEach((world, players) -> GauntletUtils.runAsync(world, () -> {
             for (var player : players) {
-                var hud = huds.get(player.getUuid());
-                if (hud == null) {
-                    continue;
-                }
-                if (evt.isRefresh()) {
-                    hud.refresh(evt.getHudId());
-                } else if (evt.getHudId() != null) {
-                    hud.onEvent(evt.getHudData(), evt.getHudId());
+                if (world.equals(occupiedWorld(player))) {
+                    updateHud(player, evt);
                 }
             }
-        });
+        }));
+    }
+
+    private static void updateHud(PlayerRef player, HudEvent evt) {
+        var hud = huds.get(player.getUuid());
+        if (hud == null) {
+            return;
+        }
+        if (evt.isRefresh()) {
+            hud.refresh(evt.getHudId());
+        } else if (evt.getHudId() != null) {
+            hud.onEvent(evt.getHudData(), evt.getHudId());
+        }
+    }
+
+    @Nullable
+    private static World occupiedWorld(PlayerRef player) {
+        var ref = player.getReference();
+        return ref == null ? null : ref.getStore().getExternalData().getWorld();
     }
 
     private static Collection<PlayerRef> gatherEventPlayers(HudEvent evt) {

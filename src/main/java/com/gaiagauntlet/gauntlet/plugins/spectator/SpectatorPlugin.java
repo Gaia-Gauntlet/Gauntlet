@@ -39,7 +39,7 @@ public class SpectatorPlugin implements GamePlugin, CommandGamePlugin {
 
         registry.registerSystem(new SpectatingSystems.OnSpectatorChange());
         registry.registerSystem(new SpectatingSystems.ClearOnWorldEntry());
-        registry.registerSystem(new SpectatingSystems.HideSpectators());
+        registry.registerSystem(new SpectatingSystems.HideSpectatorsSystem());
         registry.registerSystem(new SpectatingSystems.SpectatorControls());
         registry.registerSystem(new SpectatingSystems.FollowTarget());
     }

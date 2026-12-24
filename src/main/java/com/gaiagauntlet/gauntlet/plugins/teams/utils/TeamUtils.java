@@ -5,7 +5,6 @@ import com.gaiagauntlet.gauntlet.core.config.GauntletConfig;
 import com.gaiagauntlet.gauntlet.core.party.components.PartyComponent;
 import com.gaiagauntlet.gauntlet.core.party.utils.PartyUtils;
 import com.gaiagauntlet.gauntlet.core.session.components.GameSession;
-import com.gaiagauntlet.gauntlet.plugins.gamestore.components.ContextComponent;
 import com.gaiagauntlet.gauntlet.plugins.gamestore.components.GameEcs;
 import com.gaiagauntlet.gauntlet.plugins.gamestore.utils.GameStore;
 import com.gaiagauntlet.gauntlet.plugins.teams.components.TeamComponent;
@@ -319,9 +318,8 @@ public class TeamUtils {
     /** Redraws the party and teams panels for the game's session, drawing the given players as offline */
     public static void updateHuds(@Nonnull GameEcs game, @Nonnull Set<UUID> disconnected) {
         var snapshot = TeamsHud.snapshot(game, disconnected);
-        var world = game.get(ContextComponent.getComponentType()).map(ContextComponent::getWorld).orElse(null);
-        new HudEvent(game.getSessionId(), PartyHud.ID, snapshot, world).dispatch();
-        new HudEvent(game.getSessionId(), TeamsHud.ID, snapshot, world).dispatch();
+        new HudEvent(game.getSessionId(), PartyHud.ID, snapshot).dispatch();
+        new HudEvent(game.getSessionId(), TeamsHud.ID, snapshot).dispatch();
     }
 
     @NonNull

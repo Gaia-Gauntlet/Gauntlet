@@ -23,7 +23,6 @@ public final class HudEvent implements IEvent<Void> {
     @Nullable @Getter private final Collection<PlayerRef> players;
     /** Each HUD gathers its own data instead of drawing the event's snapshot */
     @Getter private final boolean refresh;
-    /** The world the hud update takes place in. Falls back to the current thread */
     @Nullable @Getter private final World world;
 
     public HudEvent(String sessionId, String hudId, @Nullable HudDataSnapshot snapshot) {
