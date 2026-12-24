@@ -1,0 +1,73 @@
+name: Publish Mod
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Resolve version
+        id: mod
+        run: |
+          version="$(./gradlew -q properties --property version | awk '/^version:/ { print $2 }')"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build artifacts
+        run: ./gradlew build
+
+      - name: Load publishing keys
+        uses: 1password/load-secrets-action@v5
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          MAVEN_USERNAME: op://GaiaCI/Maven/username
+          MAVEN_PASSWORD: op://GaiaCI/Maven/credential
+
+      - name: Publish enabled platforms
+        run: ./gradlew publishAll
+
+      - name: Store jar for deployment
+        uses: actions/upload-artifact@v7
+        with:
+          name: Gauntlet
+          path: build/libs/Gauntlet-${{ steps.mod.outputs.version }}.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: publish
+    uses: ./.github/workflows/deploy.yml
+    with:
+      artifact: Gauntlet
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
