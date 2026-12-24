@@ -120,3 +120,46 @@ hytaleTools {
     generateAssetsBinary = project.generateAssetsBinary.toString().toBoolean()
     patchline = project.patchline.toString()
 }
+
+hytalePublisher {
+    version = project.version
+    releaseType = "release"
+    changelogFile = "changelog.md"
+    gameVersion = project.hytale_version.toString()
+
+    github {
+        enabled = true
+        generateReleaseNotes = true
+        includeJavadocJar = false
+    }
+
+    maven {
+        enabled = true
+        url = project.hmod_maven_url.toString()
+        snapshotUrl = project.hmod_maven_snapshot_url.toString()
+
+        groupId = project.maven_group_id.toString()
+        artifactId = project.maven_artifact_id.toString()
+
+        jarTaskName = "shadowJar"
+        includeJavadocJar = false
+
+        pomName = project.mod_name.toString()
+        pomDescription = project.mod_description.toString()
+        pomUrl = project.mod_sources.toString()
+
+        pom { pom ->
+            pom.licenses {
+                license {
+                    name = project.mod_license.toString()
+                    url = "https://www.gnu.org/licenses/gpl-3.0.html"
+                }
+            }
+            pom.scm {
+                url = project.mod_sources.toString()
+                connection = "scm:git:${project.mod_sources}.git"
+                developerConnection = "scm:git:${project.mod_sources}.git"
+            }
+        }
+    }
+}
