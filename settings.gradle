@@ -13,4 +13,5 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = 'Gauntlet'
+rootProject.name = 'Gaia Gauntlet'
+rootDir.listFiles().findAll { new File(it, 'build.gradle').isFile() || new File(it, 'gradle.properties').isFile() }.sort().each { include it.name }

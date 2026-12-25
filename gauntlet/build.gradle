@@ -1,0 +1,87 @@
+apply plugin: 'com.gradleup.shadow'
+
+javadoc {
+    options.addStringOption('Xdoclint:-missing', '-quiet')
+}
+
+configurations {
+    shadowBundle
+    implementation.extendsFrom(shadowBundle)
+}
+
+dependencies {
+    shadowBundle 'com.riprod:configly:1.+'
+    shadowBundle "com.riprod:patchly:3.+"
+    shadowBundle "curse.maven:creditor-1560961:8768657"
+
+    // required deps - here for convenience
+    vineImplementation "curse.maven:camera-sequence-assets-1647265:10172772"
+    vineImplementation "curse.maven:loot-fountains-1719449:10014588"
+}
+
+test {
+    useJUnitPlatform()
+    // HytaleLogger refuses to initialize unless the Hytale log manager is installed first.
+    systemProperty 'java.util.logging.manager', 'com.hypixel.hytale.logger.backend.HytaleLogManager'
+}
+
+// Makes sure the plugin manifest is up to date.
+tasks.named('processResources') {
+    dependsOn 'updatePluginManifest'
+}
+
+tasks.named('jar') {
+    archiveClassifier.set('plain')
+}
+
+tasks.named('shadowJar') {
+    archiveClassifier.set('')
+    configurations = [project.configurations.shadowBundle]
+}
+
+tasks.register('sourcesJar', Jar) {
+    dependsOn classes
+    archiveClassifier.set('sources')
+    from sourceSets.main.allSource
+}
+
+tasks.build {
+    dependsOn("shadowJar")
+    dependsOn("sourcesJar")
+}
+
+hytalePublisher {
+    github {
+        includeSourcesJar = true
+    }
+
+    maven {
+        enabled = true
+        url = project.hmod_maven_url.toString()
+        snapshotUrl = project.hmod_maven_snapshot_url.toString()
+
+        groupId = project.maven_group_id.toString()
+        artifactId = project.maven_artifact_id.toString()
+
+        jarTaskName = "shadowJar"
+        includeJavadocJar = false
+
+        pomName = project.mod_name.toString()
+        pomDescription = project.mod_description.toString()
+        pomUrl = project.mod_sources.toString()
+
+        pom { pom ->
+            pom.licenses {
+                license {
+                    name = project.mod_license.toString()
+                    url = "https://www.gnu.org/licenses/gpl-3.0.html"
+                }
+            }
+            pom.scm {
+                url = project.mod_sources.toString()
+                connection = "scm:git:${project.mod_sources}.git"
+                developerConnection = "scm:git:${project.mod_sources}.git"
+            }
+        }
+    }
+}

@@ -1,165 +1,120 @@
 plugins {
     id 'idea'
-    id 'java'
-    id 'com.azuredoom.hytale-tools' version '1.+'
-    id 'com.azuredoom.hytalepublisher' version '1.+'
-    id 'com.gradleup.shadow' version '9.3.1'
+    id 'com.azuredoom.hytale-workspace' version '1.+'
+    id 'com.azuredoom.hytalepublisher' version '1.+' apply false
+    id 'com.gradleup.shadow' version '9.3.1' apply false
 }
 
-// Quiet warnings about missing Javadocs.
-javadoc {options.addStringOption('Xdoclint:-missing', '-quiet')}
+subprojects {
+    tasks.register('prepareKotlinBuildScriptModel') {
+        dependsOn(rootProject.tasks.named('prepareKotlinBuildScriptModel'))
+    }
 
-javadoc {
-    options.addStringOption('Xdoclint:-missing', '-quiet')
-}
+    tasks.matching { it.name == 'runServer' }.configureEach {
+        mustRunAfter(rootProject.subprojects.collect { p -> p.tasks.matching { it.name == 'downloadAssetsZip' } })
+    }
 
-group = project.group
-
-
-base {
-  archivesName = project.mod_name.toString()
-}
-
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
-}
-
-configurations {
-    shadowBundle
-    implementation.extendsFrom(shadowBundle)
-    testCompileOnly.extendsFrom(compileOnly)
-    testRuntimeOnly.extendsFrom(compileOnly)
+    tasks.matching { it.name == 'generateAssetsBinary' }.configureEach {
+        mustRunAfter(rootProject.subprojects.collect { p -> p.tasks.matching { it.name == 'downloadAssetsZip' } })
+    }
 }
 
 def lombokVersion = "1.18.40"
-dependencies {
-    compileOnly("org.jetbrains:annotations:26.1.0")
-    compileOnly("org.jspecify:jspecify:1.0.0")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    compileOnly("org.projectlombok:lombok:$lombokVersion")
-    annotationProcessor("org.projectlombok:lombok:$lombokVersion")
+configure(subprojects.findAll { it.file('gradle.properties').isFile() }) {
+    apply plugin: 'idea'
+    apply plugin: 'java'
+    apply plugin: 'com.azuredoom.hytale-tools'
+    apply plugin: 'com.azuredoom.hytalepublisher'
 
-    shadowBundle 'com.riprod:configly:1.+'
-    shadowBundle "com.riprod:patchly:3.+"
-    shadowBundle "curse.maven:creditor-1560961:8768657"
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    }
 
-    // required deps - here for convenience
-    vineImplementation "curse.maven:camera-sequence-assets-1647265:10014359"
-    vineImplementation "curse.maven:loot-fountains-1719449:10014588"
-}
+    base {
+        archivesName = project.mod_name.toString()
+    }
 
+    repositories {
+        mavenCentral()
+    }
 
-repositories {
-    mavenCentral()
-    maven { url "https://www.cursemaven.com" }
-}
+    configurations {
+        testCompileOnly.extendsFrom(compileOnly)
+        testRuntimeOnly.extendsFrom(compileOnly)
+    }
 
-test {
-    useJUnitPlatform()
-    // HytaleLogger refuses to initialize unless the Hytale log manager is installed first.
-    systemProperty 'java.util.logging.manager', 'com.hypixel.hytale.logger.backend.HytaleLogManager'
-}
+    dependencies {
+        compileOnly("org.jetbrains:annotations:26.1.0")
+        compileOnly("org.jspecify:jspecify:1.0.0")
+        testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-shadowJar {
-    archiveClassifier.set('')
-    configurations = [project.configurations.shadowBundle]
-}
+        compileOnly("org.projectlombok:lombok:$lombokVersion")
+        annotationProcessor("org.projectlombok:lombok:$lombokVersion")
 
-// Makes sure the plugin manifest is up to date.
-tasks.named('processResources') {
-    dependsOn 'updatePluginManifest'
-}
+        if (project.name != 'gauntlet') {
+            vineImplementation project(path: ':gauntlet', configuration: 'shadowRuntimeElements')
+        }
+    }
 
-tasks.named('jar') {
-    archiveBaseName.set(project.mod_name)
-    archiveVersion.set(project.version)
-    archiveClassifier.set('plain')
-}
+    hytaleTools {
+        javaVersion = project.java_version as Integer
+        hytaleVersion = project.hytale_version.toString()
+        manifestServerVersion = project.manifestServerVersion.toString()
+        manifestGroup = project.manifest_group.toString()
+        modId = project.mod_id.toString()
+        modDescription = project.mod_description.toString()
+        modUrl = project.mod_url.toString()
+        mainClass = project.main_class.toString()
+        modCredits = project.mod_author.toString()
+        manifestDependencies = project.manifest_dependencies.toString()
+        manifestOptionalDependencies = project.manifest_opt_dependencies.toString()
+        curseforgeId = project.curseforgeID.toString()
+        disabledByDefault = project.disabled_by_default.toString().toBoolean()
+        includesPack = project.includes_pack.toString().toBoolean()
+        injectServerJavadocsIntoSources = project.inject_server_javadocs_into_sources.toString().toBoolean()
+        generateAssetsBinary = project.generateAssetsBinary.toString().toBoolean()
+        patchline = project.patchline.toString()
+    }
 
-tasks.build {
-    dependsOn("shadowJar")
-    dependsOn("sourcesJar")
-}
+    hytalePublisher {
+        changelogFile = "${project.name}/changelog.md"
 
-tasks.named('shadowJar') {
-    archiveClassifier.set('')
-    configurations = [project.configurations.shadowBundle]
-}
+        github {
+            enabled = true
+            tagPrefix = "${project.name}-v"
+            releaseName = "${project.mod_name} ${project.version}"
+            generateReleaseNotes = true
 
-tasks.register('sourcesJar', Jar) {
-    dependsOn classes
-    archiveClassifier.set('sources')
-    from sourceSets.main.allSource
-}
+            includeJar = false
+            includeSourcesJar = false
+            includeJavadocJar = false
+            asset "build/libs/${project.mod_name}-${project.version}.jar"
+        }
+    }
 
-idea {
-    module {
-        downloadSources = true
-        downloadJavadoc = true
+    idea {
+        module {
+            downloadSources = true
+            downloadJavadoc = true
+        }
     }
 }
 
-hytaleTools {
-    javaVersion = project.java_version as Integer
-    hytaleVersion = project.hytale_version.toString()
-    manifestServerVersion = project.manifestServerVersion.toString()
+hytaleWorkspace {
+    hostProject = ':gauntlet'
+
     manifestGroup = project.manifest_group.toString()
-    modId = project.mod_id.toString()
-    modDescription = project.mod_description.toString()
-    modUrl = project.mod_url.toString()
-    mainClass = project.main_class.toString()
-    modCredits = project.mod_author.toString()
-    manifestDependencies = project.manifest_dependencies.toString()
-    manifestOptionalDependencies = project.manifest_opt_dependencies.toString()
-    curseforgeId = project.curseforgeID.toString()
-    disabledByDefault = project.disabled_by_default.toString().toBoolean()
-    includesPack = project.includes_pack.toString().toBoolean()
-    injectServerJavadocsIntoSources = project.inject_server_javadocs_into_sources.toString().toBoolean()
-    generateAssetsBinary = project.generateAssetsBinary.toString().toBoolean()
+    hytaleVersion = project.hytale_version.toString()
     patchline = project.patchline.toString()
 }
 
-hytalePublisher {
-    version = project.version
-    releaseType = "release"
-    changelogFile = "changelog.md"
-    gameVersion = project.hytale_version.toString()
-
-    github {
-        enabled = true
-        generateReleaseNotes = true
-        includeJavadocJar = false
-    }
-
-    maven {
-        enabled = true
-        url = project.hmod_maven_url.toString()
-        snapshotUrl = project.hmod_maven_snapshot_url.toString()
-
-        groupId = project.maven_group_id.toString()
-        artifactId = project.maven_artifact_id.toString()
-
-        jarTaskName = "shadowJar"
-        includeJavadocJar = false
-
-        pomName = project.mod_name.toString()
-        pomDescription = project.mod_description.toString()
-        pomUrl = project.mod_sources.toString()
-
-        pom { pom ->
-            pom.licenses {
-                license {
-                    name = project.mod_license.toString()
-                    url = "https://www.gnu.org/licenses/gpl-3.0.html"
-                }
-            }
-            pom.scm {
-                url = project.mod_sources.toString()
-                connection = "scm:git:${project.mod_sources}.git"
-                developerConnection = "scm:git:${project.mod_sources}.git"
-            }
-        }
+gradle.projectsEvaluated {
+    tasks.named('stageAllModAssets') {
+        def workspaceJars = files(project(':gauntlet').tasks.named('shadowJar'))
+        def dependencyJars = subprojects.findAll { it.plugins.hasPlugin('com.azuredoom.hytale-tools') }
+                .collect { it.configurations.named('vineImplementationJars') }
+        vineImplementationJars.setFrom(files(dependencyJars) - workspaceJars)
     }
 }
